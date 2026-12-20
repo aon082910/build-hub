@@ -76,3 +76,8 @@ def init_db() -> None:
     ensure_fts(engine)
     with session_scope() as s:
         seed_reference_data(s)
+    # First sign-in account (AUTH_USERNAME, no password) when there are no users.
+    from ..auth import ensure_first_user
+
+    with session_scope() as s:
+        ensure_first_user(s)

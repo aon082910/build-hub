@@ -59,17 +59,21 @@ def run() -> int:
         r = c.post("/api/bom", json={"items": 5})
         check("non-list items is 400", r.status_code, 400)
 
-        print("\nAI route needs admin")
+        print("\nAI route needs a signed-in admin or the admin token")
         with TestClient(app, raise_server_exceptions=False, client=("203.0.113.9", 51000)) as remote:
             r = remote.post("/bom/generate", data={"description": "a 3d printer"})
-            check("remote caller without token refused (403)", r.status_code, 403)
+            check("remote caller not signed in refused (401)", r.status_code, 401)
+        with TestClient(app, raise_server_exceptions=False, client=("127.0.0.1", 51001)) as loop:
+            r = loop.post("/bom/generate", data={"description": "a 3d printer"})
+            check("localhost alone is not enough any more (401)", r.status_code, 401)
         os.environ["BUILDHUB_ADMIN_TOKEN"] = "s3cret"
         with TestClient(app, raise_server_exceptions=False, client=("203.0.113.9", 51000)) as remote:
             r = remote.post("/bom/generate", data={"description": "a 3d printer"})
             check("with token set but none supplied: 401", r.status_code, 401)
-        os.environ.pop("BUILDHUB_ADMIN_TOKEN", None)
-        r = c.post("/bom/generate", data={"description": "x" * 2001})
+        r = c.post("/bom/generate", data={"description": "x" * 2001},
+                   headers={"Authorization": "Bearer s3cret"})
         check("over-long description refused or AI disabled (never 500)", r.status_code in (200, 413), True)
+        os.environ.pop("BUILDHUB_ADMIN_TOKEN", None)
 
     print("\n" + "=" * 62)
     if FAILS:

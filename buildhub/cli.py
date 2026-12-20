@@ -155,6 +155,11 @@ def cmd_serve(args) -> int:
         port=args.port,
         reload=args.reload,
         log_level="info",
+        # Never let uvicorn rewrite the client address from X-Forwarded-For (it
+        # trusts 127.0.0.1 by default, and a tunnel on this host is 127.0.0.1).
+        # The sign-in code reads forwarding headers itself, only from
+        # TRUSTED_PROXIES (AoN Sign-In Spec S-NET-2).
+        proxy_headers=False,
     )
     return 0
 
@@ -759,6 +764,22 @@ def cmd_stats(args) -> int:
 # ------------------------------------------------------------------------ main
 
 
+def cmd_reset_password(args) -> int:
+    """Clear the first account's password and end its sessions (S-SETUP-7)."""
+    from .auth import reset_password
+
+    init_db()
+    name = reset_password()
+    if name is None:
+        print("No account found.")
+        return 1
+    print(f"Password cleared for '{name}' and all of its sessions ended.")
+    print("The running server prints a new setup code to its log within a minute")
+    print("(Unraid: Docker > BuildHub > Logs). Restarting the container also prints one.")
+    print("Then open /setup from your LAN and choose a new password.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="buildhub", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -892,6 +913,10 @@ def build_parser() -> argparse.ArgumentParser:
     pr.set_defaults(func=cmd_prune)
 
     sub.add_parser("stats", help="catalog summary").set_defaults(func=cmd_stats)
+    sub.add_parser(
+        "reset-password",
+        help="clear the first account's password; the server log then shows a new setup code",
+    ).set_defaults(func=cmd_reset_password)
     return p
 
 

@@ -53,7 +53,9 @@ from ..db.models import (
     Supplier,
 )
 from ..db.search import drop_product, index_product, search_product_ids, suggest
-from .security import require_admin, require_same_origin
+from .. import auth
+from .security import Caller, require_admin
+from .signin import router as signin_router
 from ..db.session import get_session, init_db
 from ..pipeline.matching import (
     clear_rejections,
@@ -73,6 +75,8 @@ PAGE_SIZE = 36
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    # Prints the first-login setup code when the first account has no password.
+    auth.ensure_setup()
     yield
 
 
@@ -88,6 +92,7 @@ templates = Jinja2Templates(directory=str(WEB / "templates"))
 (WEB / "static").mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(WEB / "static")), name="static")
 app.mount("/media", StaticFiles(directory=str(get_settings().media_path)), name="media")
+app.include_router(signin_router)
 
 
 def db() -> Session:
@@ -874,8 +879,7 @@ def bom_generate(
     request: Request,
     description: str = Form(""),
     session: Session = Depends(db),
-    _auth: None = Depends(require_admin),
-    _origin: None = Depends(require_same_origin),
+    _auth: Caller = Depends(require_admin),
 ):
     """AI-draft a parts list from a build description, then price it immediately."""
     from ..pipeline.ai_bom import generate_parts_list, is_enabled
@@ -1012,7 +1016,7 @@ def supplier_page(request: Request, supplier_id: int, session: Session = Depends
 
 @app.get("/admin", response_class=HTMLResponse)
 def admin(request: Request, session: Session = Depends(db),
-          _auth: None = Depends(require_admin)):
+          _auth: Caller = Depends(require_admin)):
     runs = session.scalars(
         select(CrawlRun).order_by(CrawlRun.started_at.desc()).limit(40)
     ).all()
@@ -1092,8 +1096,7 @@ def admin(request: Request, session: Session = Depends(db),
 
 @app.post("/admin/review/{review_id}/{action}")
 def resolve_review(review_id: int, action: str, session: Session = Depends(db),
-                   _auth: None = Depends(require_admin),
-                   _origin: None = Depends(require_same_origin)):
+                   _auth: Caller = Depends(require_admin)):
     review = session.get(MatchReview, review_id)
     if review is None:
         raise HTTPException(404, "No such review")
@@ -1139,8 +1142,7 @@ def merge_products(
     source_slug: str = Form(...),
     target_slug: str = Form(...),
     session: Session = Depends(db),
-    _auth: None = Depends(require_admin),
-    _origin: None = Depends(require_same_origin),
+    _auth: Caller = Depends(require_admin),
 ):
     """Fold every offer from one product into another.
 
@@ -1180,8 +1182,7 @@ def merge_products(
 def split_offer(
     offer_id: int,
     session: Session = Depends(db),
-    _auth: None = Depends(require_admin),
-    _origin: None = Depends(require_same_origin),
+    _auth: Caller = Depends(require_admin),
 ):
     """Pull one listing off a product onto its own, and remember the decision.
 
@@ -1206,8 +1207,7 @@ def split_offer(
 
 @app.post("/admin/unblock/{offer_id}/{canonical_id}")
 def unblock_pair(offer_id: int, canonical_id: int, session: Session = Depends(db),
-                 _auth: None = Depends(require_admin),
-                 _origin: None = Depends(require_same_origin)):
+                 _auth: Caller = Depends(require_admin)):
     """Undo a rejection, so the matcher may reconsider the pair.
 
     A ruling the system treats as authoritative has to be reversible, or one
@@ -1226,8 +1226,7 @@ async def admin_import(
     catalog_file: UploadFile = File(...),
     fmt: str = Form(""),
     session: Session = Depends(db),
-    _auth: None = Depends(require_admin),
-    _origin: None = Depends(require_same_origin),
+    _auth: Caller = Depends(require_admin),
 ):
     """Upload a custom CSV/JSON parts catalog. Rows join the 'custom' site and flow
     through the same normalize/match/publish pipeline as a crawled listing."""
@@ -1325,6 +1324,12 @@ def api_stats(session: Session = Depends(db)):
 
 @app.get("/healthz")
 def healthz():
+    # The Docker health check calls this every 60 s, so after `reset-password` the
+    # new setup code reaches the log within a minute (S-SETUP-7).
+    try:
+        auth.ensure_setup()
+    except Exception as e:  # never fail the health check over this
+        log.warning("setup-code check failed: %s", e)
     return JSONResponse({"ok": True, "ts": dt.datetime.now(dt.timezone.utc).isoformat()})
 
 

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Account — BuildHub{% endblock %}
+
+{% block content %}
+<section class="panel signin">
+  <h1>Account</h1>
+  <p class="muted">Signed in as <b>{{ user.username }}</b>.</p>
+  {% if done %}<p class="muted" role="status">Password changed. Your other sessions were signed out.</p>{% endif %}
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  <h2 class="section-head">Change password</h2>
+  <form method="post" action="/account" class="signin-form">
+    <input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+    <label>Current password
+      <input type="password" name="current" autocomplete="current-password" required>
+    </label>
+    <label>New password (at least {{ min_len }} characters)
+      <input type="password" name="password" autocomplete="new-password" minlength="{{ min_len }}" required>
+    </label>
+    <label>Repeat the new password
+      <input type="password" name="repeat" autocomplete="new-password" minlength="{{ min_len }}" required>
+    </label>
+    <button class="btn btn-primary" type="submit">Change password</button>
+  </form>
+  <form method="post" action="/logout" class="signin-form">
+    <button class="btn" type="submit">Sign out</button>
+  </form>
+</section>
+{% endblock %}

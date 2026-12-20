@@ -16,7 +16,8 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        # pytest runs the vendored sign-in module tests (tests/test_signin_conformance.py).
+        run: pip install -r requirements.txt pytest
 
       - name: Run test suite
         run: |

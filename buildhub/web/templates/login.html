@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sign in — BuildHub{% endblock %}
+
+{% block content %}
+<section class="panel signin">
+  <h1>Sign in</h1>
+  <p class="muted">Signing in is needed for the admin pages, catalog import, merging and splitting, and the AI parts-list draft. Browsing and search stay open.</p>
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/login" class="signin-form">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Username
+      <input type="text" name="username" value="{{ username }}" autocomplete="username" required autofocus>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-primary" type="submit">Sign in</button>
+  </form>
+  <p class="muted">Forgot the password? On the server run <code>docker exec BuildHub buildhub reset-password</code>, then follow the new setup code in the container log.</p>
+</section>
+{% endblock %}
