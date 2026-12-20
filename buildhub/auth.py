@@ -1,6 +1,6 @@
 """Accounts, passwords, sessions and the first-login setup code.
 
-Build-Hub follows the AoN Sign-In Spec 1.0.1 through the vendored ``aon_signin``
+Build-Hub follows the AoN Sign-In Spec 1.0.2 through the vendored ``aon_signin``
 module. Rule IDs (S-SETUP-2, S-PASS-1, ...) point at that spec.
 
 This file holds the storage side and has no FastAPI in it, so the CLI

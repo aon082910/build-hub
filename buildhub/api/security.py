@@ -1,4 +1,4 @@
-"""Access control (AoN Sign-In Spec 1.0.1).
+"""Access control (AoN Sign-In Spec 1.0.2).
 
 The whole app needs a sign-in: every page, ``/api/*``, the CSV exports and
 ``/media``. Only ``/login``, ``/setup``, ``/logout``, ``/healthz`` and ``/static/``

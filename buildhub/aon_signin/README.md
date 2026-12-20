@@ -2,7 +2,7 @@
 
 Python reference module for the AoN Sign-In Spec.
 
-- Source: private repo `aon082910/aon-signin`, tag `v1.0.1` (commit `92eb229`), folder `python/aon_signin/`.
+- Source: private repo `aon082910/aon-signin`, tag `v1.0.2` (commit `e1d5e4d`), folder `python/aon_signin/`.
 - `testdata/cases.json` is `conformance/cases.json` from the same tag. Keep the module and the cases together: update both from one tag, never one alone.
 - The `.py` files are byte-identical to the tag. Do not edit them here. Fix bugs upstream, tag a new version, then copy the folder again.
 - Runtime dependencies: `argon2-cffi` and `bcrypt` (both in `requirements.txt`).

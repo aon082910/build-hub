@@ -1,4 +1,4 @@
-"""Sign-in and admin access control (AoN Sign-In Spec 1.0.1).
+"""Sign-in and admin access control (AoN Sign-In Spec 1.0.2).
 
 The admin routes mutate the catalog permanently (merging products, recording
 rejections, importing). These tests pin who may reach them:
