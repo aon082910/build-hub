@@ -145,8 +145,9 @@ session, on any route including `/api/*`: `curl -H "Authorization: Bearer <token
 or as the HTTP Basic password with any username. A browser no longer shows a Basic password
 dialog; people sign in at `/login`.
 
-**Updating from 1.1.x.** Back up `/mnt/user/appdata/build-hub` first (at least
-`db/`). The update adds two tables (`users`, `auth_sessions`) and changes nothing
+**Updating from 1.1.x.** Back up the host folder mapped to `/config` first (at
+least `db/`; template default `/mnt/user/appdata/build-hub`, older guides use
+`/mnt/user/appdata/buildhub`). The update adds two tables (`users`, `auth_sessions`) and changes nothing
 else; the catalog, watches, crawl history and settings stay. 1.1.x ignores the new
 tables, so rolling back works. Then add `AUTH_USERNAME` (`aon0829`) and, if you use
 a reverse proxy container, `TRUSTED_PROXIES` to the template, start the container
