@@ -17,7 +17,11 @@ services:
       PUID: 99
       PGID: 100
       BUILDHUB_MODE: serve            # web UI + scheduler in one process
-      # Required to reach /admin from a container -- see the note in UNRAID.md.
+      # First account; its one-time setup code is printed to `docker logs buildhub`.
+      AUTH_USERNAME: aon0829
+      # Reverse proxies whose X-Forwarded-* headers count. Empty for a Cloudflare tunnel.
+      TRUSTED_PROXIES: ""
+      # Optional token for scripts on the admin routes (Authorization: Bearer ...).
       BUILDHUB_ADMIN_TOKEN: ""
       TRANSLATE_PROVIDER: none
       # ANTHROPIC_API_KEY: ""

@@ -12,24 +12,38 @@ Image: [allornothing/build-hub](https://hub.docker.com/r/allornothing/build-hub)
 
 ## Install
 
-**Unraid:** search **build-hub** in Apps, set an admin token, and keep `--shm-size=1g` in Extra Parameters. Without it the built-in browser crashes quietly and some sites return nothing. The full guide is in `UNRAID.md`.
+**Unraid:** search **build-hub** in Apps and keep `--shm-size=1g` in Extra Parameters. Without it the built-in browser crashes quietly and some sites return nothing. The full guide is in `UNRAID.md`.
 
 **Docker:**
 
 ```bash
 docker run -d --name build-hub -p 8000:8000 --shm-size=1g \
   -v ./appdata:/config \
-  -e BUILDHUB_ADMIN_TOKEN=change-me \
   allornothing/build-hub:latest
 ```
 
 Open `http://127.0.0.1:8000`.
 
+## First login
+
+Browsing and search are open. The admin pages, catalog import, merge and split, and the AI parts-list draft need a sign-in.
+
+1. Start the container and open its log (Unraid: **Docker > BuildHub > Logs**, or `docker logs build-hub`). It prints a one-time **setup code** like `ABCD-EFGH-JKMN-PQRS` for the account `aon0829`. The code is never shown on a web page.
+2. From your LAN (not through a Cloudflare tunnel), open `http://<server>:8000/setup`.
+3. Enter the code and choose a password of at least 12 characters. You are signed in.
+
+Forgot the password? Run `docker exec BuildHub buildhub reset-password` (Docker: `docker exec build-hub buildhub reset-password`). Within a minute the log shows a new setup code; repeat steps 2 and 3. Restarting the container also prints one.
+
+Sign-in follows the AoN Sign-In Spec 1.0.1 (argon2id passwords, HttpOnly session cookie, 10 tries per 15 minutes).
+
 | Setting | Default | What it's for |
 |---|---|---|
 | Port | `8000` | Web UI |
 | `/config` | `/mnt/user/appdata/build-hub` | Database and settings |
-| `BUILDHUB_ADMIN_TOKEN` | none | Admin access |
+| `AUTH_USERNAME` | `aon0829` | Name of the first account (used only on a fresh install) |
+| `TRUSTED_PROXIES` | none | IPs or CIDRs of reverse proxies whose `X-Forwarded-*` headers count. Leave empty for a Cloudflare tunnel |
+| `CORS_ORIGINS` | none | Extra origins allowed to send changes, comma-separated. Rarely needed |
+| `BUILDHUB_ADMIN_TOKEN` | none | Optional token for scripts: `Authorization: Bearer <token>` on admin routes |
 | `AI_PROVIDER` | `none` | Turns on AI-drafted BOMs (with `AI_API_KEY` or Ollama) |
 | Distributor keys | none | Optional Octopart, Mouser, Digi-Key and eBay API keys |
 
