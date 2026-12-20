@@ -21,7 +21,7 @@ services:
       AUTH_USERNAME: aon0829
       # Reverse proxies whose X-Forwarded-* headers count. Empty for a Cloudflare tunnel.
       TRUSTED_PROXIES: ""
-      # Optional token for scripts on the admin routes (Authorization: Bearer ...).
+      # Optional token for scripts, any route (Authorization: Bearer ...).
       BUILDHUB_ADMIN_TOKEN: ""
       TRANSLATE_PROVIDER: none
       # ANTHROPIC_API_KEY: ""

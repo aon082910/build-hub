@@ -54,7 +54,7 @@ from ..db.models import (
 )
 from ..db.search import drop_product, index_product, search_product_ids, suggest
 from .. import auth
-from .security import Caller, require_admin
+from .security import Caller, require_admin, signin_middleware
 from .signin import router as signin_router
 from ..db.session import get_session, init_db
 from ..pipeline.matching import (
@@ -93,6 +93,8 @@ templates = Jinja2Templates(directory=str(WEB / "templates"))
 app.mount("/static", StaticFiles(directory=str(WEB / "static")), name="static")
 app.mount("/media", StaticFiles(directory=str(get_settings().media_path)), name="media")
 app.include_router(signin_router)
+# Every route except /login, /setup, /logout, /healthz and /static/ needs a sign-in.
+app.middleware("http")(signin_middleware)
 
 
 def db() -> Session:

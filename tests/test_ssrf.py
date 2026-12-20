@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from buildhub.api.main import app  # noqa: E402
 from buildhub.util.ssrf import UnsafeURL, check_public_url  # noqa: E402
+from signin_helpers import signed_in  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -46,7 +47,7 @@ def run() -> int:
         check(f"refuses {u}", refused(u), True)
 
     print("\nroutes")
-    with TestClient(app, raise_server_exceptions=False) as c:
+    with signed_in(app, raise_server_exceptions=False) as c:
         r = c.post("/api/search/image", data={"image_url": "http://169.254.169.254/latest/meta-data/"})
         check("API route refuses metadata URL with 400", r.status_code, 400)
         r = c.post("/search/image", data={"image_url": "http://127.0.0.1:1/x"})
@@ -66,13 +67,17 @@ def run() -> int:
         with TestClient(app, raise_server_exceptions=False, client=("127.0.0.1", 51001)) as loop:
             r = loop.post("/bom/generate", data={"description": "a 3d printer"})
             check("localhost alone is not enough any more (401)", r.status_code, 401)
+        r = c.post("/bom/generate", data={"description": "x" * 2001})
+        check("signed-in admin: over-long description refused or AI disabled (never 500)",
+              r.status_code in (200, 413), True)
         os.environ["BUILDHUB_ADMIN_TOKEN"] = "s3cret"
         with TestClient(app, raise_server_exceptions=False, client=("203.0.113.9", 51000)) as remote:
             r = remote.post("/bom/generate", data={"description": "a 3d printer"})
             check("with token set but none supplied: 401", r.status_code, 401)
-        r = c.post("/bom/generate", data={"description": "x" * 2001},
-                   headers={"Authorization": "Bearer s3cret"})
-        check("over-long description refused or AI disabled (never 500)", r.status_code in (200, 413), True)
+        with TestClient(app, raise_server_exceptions=False, client=("203.0.113.9", 51000)) as remote:
+            r = remote.post("/bom/generate", data={"description": "x" * 2001},
+                            headers={"Authorization": "Bearer s3cret"})
+            check("script with the token: refused or AI disabled (never 500)", r.status_code in (200, 413), True)
         os.environ.pop("BUILDHUB_ADMIN_TOKEN", None)
 
     print("\n" + "=" * 62)

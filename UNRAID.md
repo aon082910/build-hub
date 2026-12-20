@@ -106,9 +106,8 @@ Start it, then open `http://<tower-ip>:8000`.
 
 ## First login
 
-Browsing, search and the bulk pricing form are open. The admin pages, catalog
-import, merging and splitting products, and the AI parts-list draft need a sign-in.
-No password ships with the app.
+Every page, the JSON API (`/api/*`), the CSV exports and the images need a sign-in.
+Only `/healthz` (the Docker health check) is open. No password ships with the app.
 
 1. Open **Docker -> BuildHub -> Logs**. On start the container prints a block like:
 
@@ -141,9 +140,9 @@ container also prints one. Nothing resets a password over the web.
 
 **Change the password.** Signed in, open **Account** in the top bar.
 
-**Scripts.** `BUILDHUB_ADMIN_TOKEN` (advanced, optional) still works on the admin
-routes for scripts: `curl -H "Authorization: Bearer <token>" ...`, or as the HTTP
-Basic password with any username. A browser no longer shows a Basic password
+**Scripts.** `BUILDHUB_ADMIN_TOKEN` (advanced, optional) lets scripts in without a
+session, on any route including `/api/*`: `curl -H "Authorization: Bearer <token>" ...`,
+or as the HTTP Basic password with any username. A browser no longer shows a Basic password
 dialog; people sign in at `/login`.
 
 **Updating from 1.1.x.** Back up `/mnt/user/appdata/build-hub` first (at least
@@ -151,8 +150,9 @@ dialog; people sign in at `/login`.
 else; the catalog, watches, crawl history and settings stay. 1.1.x ignores the new
 tables, so rolling back works. Then add `AUTH_USERNAME` (`aon0829`) and, if you use
 a reverse proxy container, `TRUSTED_PROXIES` to the template, start the container
-and follow First login. Opening `/admin` from the server itself no longer works
-without signing in.
+and follow First login. Since 1.2.0 browsing, search and `/api/*` need a sign-in
+too (or the token), and opening `/admin` from the server itself no longer works
+without one.
 
 ---
 

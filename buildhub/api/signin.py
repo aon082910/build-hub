@@ -56,7 +56,7 @@ def _start_session(request: Request, user_id: int, target: str) -> RedirectRespo
 
 
 @router.get("/login", response_class=HTMLResponse)
-def login_form(request: Request, next: str = "/admin"):
+def login_form(request: Request, next: str = "/"):
     if auth.ensure_setup():
         return RedirectResponse("/setup", status_code=303)
     if signed_in(request) is not None:
@@ -66,7 +66,7 @@ def login_form(request: Request, next: str = "/admin"):
 
 @router.post("/login", response_class=HTMLResponse)
 def login(request: Request, username: str = Form(""), password: str = Form(""),
-          next: str = Form("/admin")):
+          next: str = Form("/")):
     require_write_allowed(request)
     if auth.ensure_setup():
         return RedirectResponse("/setup", status_code=303)
@@ -142,7 +142,7 @@ def setup(request: Request, code: str = Form(""), password: str = Form(""),
     user_id = auth.authenticate(claimed, password)
     if user_id is None:  # cannot happen: the password was just saved
         return RedirectResponse("/login", status_code=303)
-    return _start_session(request, user_id, "/admin")
+    return _start_session(request, user_id, "/")
 
 
 # ------------------------------------------------------------------- session

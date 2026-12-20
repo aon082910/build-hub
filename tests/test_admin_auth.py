@@ -3,6 +3,7 @@
 The admin routes mutate the catalog permanently (merging products, recording
 rejections, importing). These tests pin who may reach them:
 
+* every page needs a sign-in, except /login, /setup, /logout, /healthz and /static/;
 * first login needs the setup code from the log, a local client and a good password;
 * being local is never enough on its own (a tunnel on the same host looks local);
 * browser writes pass the spec's cross-site check;
@@ -96,13 +97,21 @@ def run() -> int:
 
         print("\nnot signed in")
         r = c.get("/admin", headers=HTML)
-        check("browser GET /admin redirects to /login", (r.status_code, r.headers.get("location")),
-              (303, "/login?next=%2Fadmin"))
+        check("browser GET /admin goes to /setup while unclaimed", (r.status_code, r.headers.get("location")),
+              (303, "/setup"))
         r = c.get("/admin")
         check("script GET /admin is 401", r.status_code, 401)
         check("no Basic challenge (no browser dialog)", "www-authenticate" in r.headers, False)
-        check("public pages still open", c.get("/").status_code, 200)
-        check("public API still open", c.get("/api/stats").status_code, 200)
+        r = c.get("/", headers=HTML)
+        check("home page sends a browser to /setup while unclaimed", (r.status_code, r.headers.get("location")),
+              (303, "/setup"))
+        check("API needs sign-in (401)", c.get("/api/stats").status_code, 401)
+        check("search needs sign-in", c.get("/search?q=esp32").status_code, 401)
+        check("CSV export needs sign-in", c.get("/export/products.csv").status_code, 401)
+        check("media needs sign-in", c.get("/media/x.jpg").status_code, 401)
+        check("bulk pricing POST needs sign-in", c.post("/api/bom", json={"items": []}).status_code, 401)
+        check("static files open", c.get("/static/app.css").status_code, 200)
+        check("health check open", c.get("/healthz").status_code, 200)
         check("review POST unauthenticated -> 401",
               c.post("/admin/review/1/reject", headers=SAME).status_code, 401)
         check("AI draft unauthenticated -> 401",
@@ -141,8 +150,8 @@ def run() -> int:
         check("code still valid after refused passwords", auth.SETUP.active, True)
         check("no new code announced yet", len(CODES), 1)
         r = setup_post(c, code.lower())
-        check("right code (any case) claims -> 303 /admin", (r.status_code, r.headers.get("location")),
-              (303, "/admin"))
+        check("right code (any case) claims -> 303 /", (r.status_code, r.headers.get("location")),
+              (303, "/"))
         cookie = r.headers.get("set-cookie", "")
         check("cookie is HttpOnly", "httponly" in cookie.lower(), True)
         check("cookie is SameSite=Lax", "samesite=lax" in cookie.lower(), True)
@@ -159,6 +168,12 @@ def run() -> int:
 
         print("\nsigned in")
         check("GET /admin -> 200", c.get("/admin").status_code, 200)
+        check("home -> 200", c.get("/").status_code, 200)
+        check("API -> 200", c.get("/api/stats").status_code, 200)
+        r = c.post("/api/bom", json={"items": [["x", 1]]})
+        check("JSON write without browser headers passes (S-CSRF-2)", r.status_code, 200)
+        r = c.get("/login?next=/search", headers=HTML)
+        check("/login when signed in goes to next", r.headers.get("location"), "/search")
         r = c.post("/admin/unblock/999999/999999", headers=SAME)
         check("same-origin form write passes", r.status_code in (303, 404), True)
         r = c.post("/admin/unblock/999999/999999", headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"})
@@ -179,6 +194,9 @@ def run() -> int:
             check("session row deleted", len(s.scalars(select(AuthSession)).all()), 0)
         c.cookies.clear()
         check("old cookie no longer works", c.get("/admin").status_code, 401)
+        r = c.get("/admin?tab=x", headers=HTML)
+        check("browser GET /admin now goes to /login with next", (r.status_code, r.headers.get("location")),
+              (303, "/login?next=%2Fadmin%3Ftab%3Dx"))
 
     print("\nsign in")
     with local(51100) as c:
@@ -190,7 +208,7 @@ def run() -> int:
         r = c.post("/login", data={"username": "aon0829", "password": PASSWORD, "next": "//evil.example"},
                    headers=SAME)
         check("right password -> 303, off-site next ignored", (r.status_code, r.headers.get("location")),
-              (303, "/admin"))
+              (303, "/"))
         check("then /admin -> 200", c.get("/admin").status_code, 200)
 
     print("\nrate limit (10 failures in 15 minutes)")
@@ -228,6 +246,8 @@ def run() -> int:
     os.environ["BUILDHUB_ADMIN_TOKEN"] = "s3cret-token-for-tests"
     with remote(52100) as rc:
         check("Bearer -> 200", rc.get("/admin", headers={"Authorization": "Bearer s3cret-token-for-tests"}).status_code, 200)
+        check("Bearer on the API -> 200",
+              rc.get("/api/stats", headers={"Authorization": "Bearer s3cret-token-for-tests"}).status_code, 200)
         check("Basic password -> 200", rc.get("/admin", headers=basic("s3cret-token-for-tests")).status_code, 200)
         check("wrong token -> 401", rc.get("/admin", headers=basic("wrong")).status_code, 401)
         r = rc.post("/admin/unblock/999999/999999", headers={"Authorization": "Bearer s3cret-token-for-tests"})

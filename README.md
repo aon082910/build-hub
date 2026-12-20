@@ -26,7 +26,7 @@ Open `http://127.0.0.1:8000`.
 
 ## First login
 
-Browsing and search are open. The admin pages, catalog import, merge and split, and the AI parts-list draft need a sign-in.
+Every page and the JSON API need a sign-in; only `/healthz` is open. No password ships with the app.
 
 1. Start the container and open its log (Unraid: **Docker > BuildHub > Logs**, or `docker logs build-hub`). It prints a one-time **setup code** like `ABCD-EFGH-JKMN-PQRS` for the account `aon0829`. The code is never shown on a web page.
 2. From your LAN (not through a Cloudflare tunnel), open `http://<server>:8000/setup`.
@@ -43,7 +43,7 @@ Sign-in follows the AoN Sign-In Spec 1.0.1 (argon2id passwords, HttpOnly session
 | `AUTH_USERNAME` | `aon0829` | Name of the first account (used only on a fresh install) |
 | `TRUSTED_PROXIES` | none | IPs or CIDRs of reverse proxies whose `X-Forwarded-*` headers count. Leave empty for a Cloudflare tunnel |
 | `CORS_ORIGINS` | none | Extra origins allowed to send changes, comma-separated. Rarely needed |
-| `BUILDHUB_ADMIN_TOKEN` | none | Optional token for scripts: `Authorization: Bearer <token>` on admin routes |
+| `BUILDHUB_ADMIN_TOKEN` | none | Optional token for scripts: `Authorization: Bearer <token>` on any route, including `/api/*` |
 | `AI_PROVIDER` | `none` | Turns on AI-drafted BOMs (with `AI_API_KEY` or Ollama) |
 | Distributor keys | none | Optional Octopart, Mouser, Digi-Key and eBay API keys |
 
