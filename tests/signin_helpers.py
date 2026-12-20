@@ -1,6 +1,6 @@
 """Sign-in helpers for TestClient suites (no test_ prefix, so the CI loop skips it).
 
-Every page needs a signed-in session (AoN Sign-In Spec 1.0.1). ``signed_in(app)``
+Every page needs a signed-in session (AoN Sign-In Spec 1.0.2). ``signed_in(app)``
 makes a TestClient that looks like a browser on the LAN:
 
 * peer 192.168.1.50 -- TestClient's default peer "testclient" is not an IP;

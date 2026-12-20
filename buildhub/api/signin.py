@@ -1,6 +1,6 @@
 """Sign-in pages: /login, /setup (first login), /logout and /account.
 
-AoN Sign-In Spec 1.0.1. Every POST here passes the spec's cross-site check
+AoN Sign-In Spec 1.0.2. Every POST here passes the spec's cross-site check
 (``check_write``) and the per-client, per-username rate limit (S-RATE-1).
 """
 
