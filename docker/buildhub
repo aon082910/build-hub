@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# `buildhub <command>` inside the container, for example:
+#   docker exec BuildHub buildhub reset-password
+#
+# docker exec runs as root. A command that writes the database as root would leave
+# root-owned SQLite files (-wal, -shm) that the app (PUID:PGID) cannot write, so
+# drop to the same user as the server first.
+set -euo pipefail
+cd /app
+if [ "$(id -u)" = "0" ]; then
+    exec setpriv --reuid "${PUID:-99}" --regid "${PGID:-100}" --clear-groups \
+        python -m buildhub.cli "$@"
+fi
+exec python -m buildhub.cli "$@"
