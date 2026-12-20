@@ -614,3 +614,37 @@ class MatchRejection(Base):
     @staticmethod
     def normalize(a: int, b: int) -> tuple[int, int]:
         return (a, b) if a <= b else (b, a)
+
+
+# --------------------------------------------------------------------------- sign-in
+
+
+class User(Base, TimestampMixin):
+    """A person who can sign in to the web UI (AoN Sign-In Spec, section 1).
+
+    The first account is created by ``init_db`` from ``AUTH_USERNAME`` with no
+    password (``pass_hash`` NULL). It is claimed with the one-time setup code that
+    the server prints to its log (S-SETUP-*). ``reset-password`` sets it back to NULL.
+    """
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True)
+    # PHC string (argon2id for new hashes, S-PASS-1). NULL = not claimed yet.
+    pass_hash: Mapped[Optional[str]] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16), default="admin")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class AuthSession(Base):
+    """A browser session. Only the SHA-256 of the cookie token is stored (S-SESS-3)."""
+
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

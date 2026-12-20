@@ -63,7 +63,8 @@ the same name means the template and compose file work unchanged.
 ## Add the container
 
 **Easiest: Community Applications.** Open the **Apps** tab and search for
-**build-hub**. Everything below is already filled in; just set the admin token.
+**build-hub**. Everything below is already filled in. After the first start, follow
+**First login** below.
 The manual routes are below for anyone not using CA.
 
 **Option A -- the template (recommended).** On the Unraid box:
@@ -92,7 +93,8 @@ Add these variables:
 
 | Variable | Value | Why |
 |---|---|---|
-| `BUILDHUB_ADMIN_TOKEN` | *a long random string* | **Read the next section.** Without it the admin pages refuse to serve |
+| `AUTH_USERNAME` | `aon0829` | First account. See **First login** below |
+| `TRUSTED_PROXIES` | *(empty)* | Only for a reverse proxy container whose `X-Forwarded-*` headers should count. Leave empty for a Cloudflare tunnel |
 | `TZ` | `America/New_York` | The crawl schedule is interpreted in this zone |
 | `PUID` | `99` | Unraid's `nobody` -- keeps appdata editable from the host |
 | `PGID` | `100` | Unraid's `users` |
@@ -102,22 +104,72 @@ Start it, then open `http://<tower-ip>:8000`.
 
 ---
 
+## First login
+
+Every page, the JSON API (`/api/*`), the CSV exports and the images need a sign-in.
+Only `/healthz` (the Docker health check) is open. No password ships with the app.
+
+1. Open **Docker -> BuildHub -> Logs**. On start the container prints a block like:
+
+   ```
+   ================================================================
+     Build-Hub first login
+     Username:   aon0829
+     Setup code: ABCD-EFGH-JKMN-PQRS
+   ```
+
+   The code is printed to the log only, never on a web page.
+2. From your LAN, open `http://<tower-ip>:8000/setup`. First login is refused
+   through a Cloudflare tunnel or any proxy not listed in `TRUSTED_PROXIES`: that
+   traffic arrives from 127.0.0.1 or the Docker bridge but is not local.
+3. Enter the code (case, spaces and dashes do not matter) and a password of at
+   least 12 characters, twice. You are signed in. The session lasts up to 30 days.
+
+After 5 wrong codes the container prints a new one. Sign-in and setup allow 10
+failures per 15 minutes per address and username.
+
+**Forgot the password.** In the Unraid terminal:
+
+```bash
+docker exec BuildHub buildhub reset-password
+```
+
+This clears the password and signs out every session. Within a minute (the next
+health check) the log shows a new setup code; repeat steps 2 and 3. Restarting the
+container also prints one. Nothing resets a password over the web.
+
+**Change the password.** Signed in, open **Account** in the top bar.
+
+**Scripts.** `BUILDHUB_ADMIN_TOKEN` (advanced, optional) lets scripts in without a
+session, on any route including `/api/*`: `curl -H "Authorization: Bearer <token>" ...`,
+or as the HTTP Basic password with any username. A browser no longer shows a Basic password
+dialog; people sign in at `/login`.
+
+**Updating from 1.1.x.** Back up the host folder mapped to `/config` first (at
+least `db/`; template default `/mnt/user/appdata/build-hub`, older guides use
+`/mnt/user/appdata/buildhub`). The update adds two tables (`users`, `auth_sessions`) and changes nothing
+else; the catalog, watches, crawl history and settings stay. 1.1.x ignores the new
+tables, so rolling back works. Then add `AUTH_USERNAME` (`aon0829`) and, if you use
+a reverse proxy container, `TRUSTED_PROXIES` to the template, start the container
+and follow First login. Since 1.2.0 browsing, search and `/api/*` need a sign-in
+too (or the token), and opening `/admin` from the server itself no longer works
+without one.
+
+---
+
 ## The two settings that will bite you
 
-### 1. `BUILDHUB_ADMIN_TOKEN` -- admin is 403 without it
+### 1. `TRUSTED_PROXIES` -- leave it empty unless you run a proxy container
 
-This is deliberate and it *will* look like a bug the first time. The admin pages
-mutate your catalog (merging products, recording permanent match rejections), so they
-refuse to serve when they are reachable from a non-loopback address and no token is
-set. **In a container the client is never loopback** -- traffic arrives from the
-Docker bridge -- so this fires on every containerised deployment, always.
+Forwarding headers (`X-Forwarded-For`, `Cf-Connecting-IP`, ...) count only when
+they come from an address in this list. A Cloudflare tunnel on the server makes
+internet traffic arrive from 127.0.0.1 or the Docker bridge, so trusting those
+addresses would make the internet look local. Leave the list empty for a tunnel.
+For a reverse proxy container (SWAG, Nginx Proxy Manager), list its address or
+network, for example `172.18.0.0/16`.
 
-Set the variable to any strong random string, restart, and sign in with it as the
-**password** (any username works). Browsing, search, the API and crawling are
-unaffected either way; only the pages that can modify data are gated.
-
-Failing closed is the right default here: silently serving an open admin panel to
-your whole LAN is the outcome nobody wants.
+The proxy or tunnel must keep the public `Host` header (cloudflared does unless an
+"HTTP Host Header" override is set), or every sign-in and form fails with 403.
 
 ### 2. `--shm-size=1g` -- or browser-rendered sites go blank
 
@@ -303,9 +355,16 @@ Settings added by an upgrade show as missing from your copy. Add them by hand.
 
 ## Troubleshooting
 
-**Admin returns 403.** Set `BUILDHUB_ADMIN_TOKEN`. Expected in a container -- see
-above. With the token set you get a normal HTTP Basic prompt: any username, the token
-as the password.
+**Admin sends me to a sign-in page.** Expected since 1.2.0. See **First login**.
+No code in the log: the account already has a password; use
+`docker exec BuildHub buildhub reset-password` if you lost it.
+
+**/setup says first login works only from the LAN.** You are coming through the
+tunnel or a proxy not in `TRUSTED_PROXIES`. Open it by the server's LAN address.
+
+**Every form or sign-in returns 403 "Cross-site request refused".** A proxy or
+tunnel rewrites the `Host` header. Remove the override, or list the proxy in
+`TRUSTED_PROXIES` so its `X-Forwarded-Host` counts.
 
 **Banggood or eBay return zero listings.** Almost always a missing `--shm-size=1g` in
 Extra Parameters.

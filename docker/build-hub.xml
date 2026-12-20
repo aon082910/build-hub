@@ -16,9 +16,10 @@ into a local, offline-searchable catalog; paste or AI-generate a parts list and 
 the cheapest source per line with links, using landed cost (unit price x MOQ +
 shipping), never unit price alone.
 
-Set BUILDHUB_ADMIN_TOKEN before exposing this beyond your LAN -- without it the
-admin pages (which mutate the catalog) refuse to serve from a non-loopback address,
-which every container connection is. AI BOM generation is optional and off by
+First login: the container log (Docker > BuildHub > Logs) shows a one-time setup
+code for the account aon0829. Open /setup from your LAN, enter the code and choose a
+password. Every page and the API need that sign-in. Forgot the password: docker exec BuildHub buildhub
+reset-password, then use the new code from the log. AI BOM generation is optional and off by
 default -- set AI_PROVIDER to enable it with a cloud API key or a local Ollama
 instance.
 
@@ -29,8 +30,9 @@ in a real Chromium, and Docker's default 64MB /dev/shm makes that crash silently
   <WebUI>http://[IP]:[PORT:8000]/</WebUI>
   <Icon>https://raw.githubusercontent.com/aon082910/AoN-Unraid-Apps/main/Build-Hub/icon.png</Icon>
   <ExtraParams>--shm-size=1g</ExtraParams>
-  <Date>2026-11-25</Date>
-  <Changes>v1.1.0: OpenAI-compatible AI provider (AI_PROVIDER=openai / TRANSLATE_PROVIDER=openai with LLM_BASE_URL, LLM_MODEL, LLM_API_KEY) for gateways such as OmniRoute; image-URL search now refuses private/LAN addresses (SSRF guard); AI BOM drafting needs the admin token and is size and rate limited.
+  <Date>2026-12-20</Date>
+  <Changes>v1.2.0: sign-in on the AoN Sign-In Spec 1.0.1. Account aon0829 (AUTH_USERNAME) with a one-time setup code in the container log, argon2id passwords, session cookie, rate limit, and reset-password (docker exec BuildHub buildhub reset-password). The whole app now needs a sign-in (browsing, search and /api too); localhost alone no longer opens /admin. BUILDHUB_ADMIN_TOKEN still works for scripts on any route (Bearer or Basic). New variables AUTH_USERNAME, TRUSTED_PROXIES, CORS_ORIGINS. Back up appdata before updating.
+v1.1.0: OpenAI-compatible AI provider (AI_PROVIDER=openai / TRANSLATE_PROVIDER=openai with LLM_BASE_URL, LLM_MODEL, LLM_API_KEY) for gateways such as OmniRoute; image-URL search now refuses private/LAN addresses (SSRF guard); AI BOM drafting needs the admin token and is size and rate limited.
 v1.0.0: added direct Mouser and Digi-Key distributor adapters alongside Octopart</Changes>
   <MinVer>6.1</MinVer>
   <Description>
@@ -46,7 +48,10 @@ builds, with links to real listings and landed-cost comparison.
   <Config Name="TZ" Target="TZ" Default="Etc/UTC" Mode="" Description="Timezone the crawl schedule is interpreted in" Type="Variable" Display="always" Required="true" Mask="false">Etc/UTC</Config>
   <Config Name="Mode" Target="BUILDHUB_MODE" Default="serve" Mode="" Description="serve = web UI + scheduler; web = UI only; schedule = crawler only" Type="Variable" Display="always" Required="true" Mask="false">serve</Config>
 
-  <Config Name="Admin Token" Target="BUILDHUB_ADMIN_TOKEN" Default="" Mode="" Description="Required to reach /admin from a container. Any long random string; used as the HTTP Basic password." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Username" Target="AUTH_USERNAME" Default="aon0829" Mode="" Description="First account. No password ships with the app: the container log shows a one-time setup code; open /setup from your LAN to choose one. Used only on a fresh install." Type="Variable" Display="always" Required="false" Mask="false">aon0829</Config>
+  <Config Name="Trusted Proxies" Target="TRUSTED_PROXIES" Default="" Mode="" Description="IPs or CIDRs of reverse proxies whose X-Forwarded-* headers count (for example 172.18.0.0/16 for a proxy container). Leave empty for a Cloudflare tunnel." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="CORS Origins" Target="CORS_ORIGINS" Default="" Mode="" Description="Extra origins allowed to send changes, comma-separated. Rarely needed." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Admin Token" Target="BUILDHUB_ADMIN_TOKEN" Default="" Mode="" Description="Optional, for scripts only: send it as Authorization: Bearer (or the HTTP Basic password) on any route, including /api. People sign in at /login instead." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
 
   <Config Name="AI Provider" Target="AI_PROVIDER" Default="none" Mode="" Description="Optional: none | anthropic | ollama | openai (any OpenAI-compatible gateway such as OmniRoute; set the LLM fields below). Enables AI-generated BOMs from a plain-language build description." Type="Variable" Display="always" Required="false" Mask="false">none</Config>
   <Config Name="AI API Key" Target="AI_API_KEY" Default="" Mode="" Description="Only used when AI Provider = anthropic" Type="Variable" Display="always" Required="false" Mask="true"></Config>

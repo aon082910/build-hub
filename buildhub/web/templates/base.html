@@ -38,6 +38,11 @@
       <a href="/search/image" title="Find products from a photo">Image search</a>
       <a href="/bom" title="Price a whole parts list at once">Bulk</a>
       <a href="/admin">Admin</a>
+      {% if request.cookies.get("buildhub_session") %}
+        <a href="/account" title="Change password or sign out">Account</a>
+      {% else %}
+        <a href="/login">Sign in</a>
+      {% endif %}
     </nav>
   </div>
 </header>

@@ -37,7 +37,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY buildhub/ ./buildhub/
 COPY config.yaml providers.yaml duty.yaml freight.yaml ./
 COPY docker/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY docker/buildhub /usr/local/bin/buildhub
+RUN chmod +x /entrypoint.sh /usr/local/bin/buildhub
 
 # The defaults are copied into /config on first start (see entrypoint), so keep a
 # pristine copy inside the image to seed from and to diff against after upgrades.
