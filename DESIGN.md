@@ -75,6 +75,7 @@ What we change on purpose:
 - Inputs and selects: `--panel` background, 1px `--control` border, 4px corners, 8px 10px padding, 14px text. Focus: 2px `--accent` outline.
 - The header search: one long input joined to a square `--accent` button with the word "Search".
 - Main button (`.btn-primary`, the search button, "Price it", "Apply filters"): `--accent` with white text, 4px corners, weight 600. One per view.
+- In tables, only the cheapest row (`.row-best`) keeps a blue button ("Buy"). The same button on other rows, and repeated row actions like "Merge", look secondary with `--link` text.
 - Secondary button (`.btn`): `--panel`, 1px `--control` border, `--ink` text, weight 500. Hover: `--zebra` background.
 - Quiet button (`.btn-quiet`): no border, `--link` text.
 
