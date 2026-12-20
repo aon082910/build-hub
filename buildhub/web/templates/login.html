@@ -15,6 +15,7 @@
     </label>
     <button class="btn btn-primary" type="submit">Sign in</button>
   </form>
+  {% if sso %}<p><a class="btn" href="/auth/oidc/start">Sign in with single sign-on</a></p>{% endif %}
   <p class="muted">Forgot the password? On the server run <code>docker exec BuildHub buildhub reset-password</code>, then follow the new setup code in the container log.</p>
 </section>
 {% endblock %}

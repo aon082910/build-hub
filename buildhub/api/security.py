@@ -1,7 +1,8 @@
-"""Access control (AoN Sign-In Spec 2.0.1, without its optional second step and single sign-on).
+"""Access control (AoN Sign-In Spec 2.0.1).
 
 The whole app needs a sign-in: every page, ``/api/*``, the CSV exports and
-``/media``. Only ``/login``, ``/setup``, ``/logout``, ``/healthz`` and ``/static/``
+``/media``. Only ``/login``, ``/login/code`` (the optional second step), ``/setup``,
+``/logout``, ``/healthz``, the single sign-on start and callback, and ``/static/``
 are open (Joseph's answer to open question 7 in the Shared Sign-In note, the same
 rule as SourceHub). ``signin_middleware`` enforces this; ``require_admin`` on the
 routes that change the catalog also checks the account's role.
@@ -44,7 +45,8 @@ from .. import auth
 COOKIE = "buildhub_session"
 
 # Reachable without signing in.
-OPEN_PATHS = frozenset({"/login", "/setup", "/logout", "/healthz"})
+OPEN_PATHS = frozenset({"/login", "/login/code", "/setup", "/logout", "/healthz",
+                        "/auth/oidc/start", "/auth/oidc/callback"})
 OPEN_PREFIXES = ("/static/",)
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 

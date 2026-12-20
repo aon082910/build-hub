@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Sign-in security — BuildHub{% endblock %}
+
+{% block content %}
+<section class="panel signin">
+  <h1>Sign-in security</h1>
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  {% if msg %}<p class="muted" role="status">{{ msg }}</p>{% endif %}
+
+  {% if codes %}
+  <h2 class="section-head">Backup codes</h2>
+  <p>Write these down or print them now. Each one works once, in place of an authenticator code.
+    They are not shown again.</p>
+  <ul class="backup-codes">{% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+  <p><a class="btn btn-primary" href="/account/security">Done</a></p>
+
+  {% elif enrol %}
+  <h2 class="section-head">Add Build-Hub to your authenticator app</h2>
+  {% if enrol.qr %}<p><img class="qr" src="{{ enrol.qr }}" alt="QR code for your authenticator app" width="220" height="220"></p>{% endif %}
+  <p>Scan the code, or type this key into the app by hand:</p>
+  <p><code class="break">{{ enrol.secret }}</code></p>
+  <p class="muted">Address for apps that take one: <code class="break">{{ enrol.uri }}</code></p>
+  <p>The key is shown only now. Then enter the 6-digit code the app shows.</p>
+  <form method="post" action="/account/security/confirm" class="signin-form">
+    <label>Code
+      <input type="text" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="10" required autofocus>
+    </label>
+    <button class="btn btn-primary" type="submit">Turn on</button>
+  </form>
+  <form method="post" action="/account/security/cancel" class="signin-form">
+    <button class="btn" type="submit">Cancel</button>
+  </form>
+
+  {% else %}
+  <h2 class="section-head">Second step</h2>
+  {% if on %}
+  <p>The second step is <b>on</b>. After your password, Build-Hub asks for a code from your
+    authenticator app. Backup codes left: <b>{{ backup_left }}</b>.</p>
+  <h2 class="section-head">New backup codes <small>replaces every unused backup code</small></h2>
+  <form method="post" action="/account/security/backup" class="signin-form">
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <label>Authenticator or backup code
+      <input type="text" name="code" autocomplete="one-time-code" maxlength="40" required>
+    </label>
+    <button class="btn" type="submit">Make new backup codes</button>
+  </form>
+  <h2 class="section-head">Turn off</h2>
+  <form method="post" action="/account/security/off" class="signin-form">
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <label>Authenticator or backup code
+      <input type="text" name="code" autocomplete="one-time-code" maxlength="40" required>
+    </label>
+    <button class="btn" type="submit">Turn the second step off</button>
+  </form>
+  {% else %}
+  <p>The second step is <b>off</b>. With it on, signing in needs your password and a code from an
+    authenticator app on your phone (for example Aegis, 2FAS, Google Authenticator or 1Password).</p>
+  <form method="post" action="/account/security/on" class="signin-form">
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-primary" type="submit">Set up the second step</button>
+  </form>
+  {% endif %}
+
+  {% if sso %}
+  <h2 class="section-head">Single sign-on</h2>
+  {% if link_ready %}
+  <p>Confirmed. Sign in at your provider as the person who should open this account.</p>
+  <p><a class="btn btn-primary" href="/auth/oidc/link">Continue to the provider</a></p>
+  {% elif linked %}
+  <p>Single sign-on is <b>linked</b> to this account.
+    {% if provider_2fa %}Signing in that way skips Build-Hub's own second step, because the provider asks for its own.
+    {% else %}Build-Hub still asks for its own second step after it.{% endif %}</p>
+  <form method="post" action="/account/security/unlink" class="signin-form">
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <label>Authenticator code
+      <input type="text" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="10">
+    </label>
+    <button class="btn" type="submit">Remove the link</button>
+  </form>
+  {% elif not on %}
+  <p>Single sign-on is set up but not linked to this account. Turn the second step on first.</p>
+  {% elif not password_session %}
+  <p>Sign in with your password to link single sign-on.</p>
+  {% else %}
+  <p>Link this account to your sign-in at the provider. Confirm with your password and a current
+    authenticator code (a backup code does not work here).</p>
+  <form method="post" action="/account/security/link" class="signin-form">
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <label>Authenticator code
+      <input type="text" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="10" required>
+    </label>
+    <button class="btn btn-primary" type="submit">Link single sign-on</button>
+  </form>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+  <p><a href="/account">Back to account</a></p>
+</section>
+{% endblock %}

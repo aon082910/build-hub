@@ -318,3 +318,6 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .signin-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-soft); }
 .signin-form input { padding: 8px 10px; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; }
 .signin-form button { align-self: flex-start; }
+.backup-codes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); gap: 8px 24px; }
+.qr { border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; }
+code.break { word-break: break-all; }
