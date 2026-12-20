@@ -1,11 +1,12 @@
 """Sign-in helpers for TestClient suites (no test_ prefix, so the CI loop skips it).
 
-Every page needs a signed-in session (AoN Sign-In Spec 1.0.2). ``signed_in(app)``
-makes a TestClient that looks like a browser on the LAN:
+Every page needs a signed-in session (AoN Sign-In Spec 2.0.1). ``signed_in(app)``
+makes a TestClient that looks like a browser on a plain-HTTP LAN address:
 
 * peer 192.168.1.50 -- TestClient's default peer "testclient" is not an IP;
-* ``Sec-Fetch-Site: same-origin`` -- browsers send it on every request, and a form
-  post with neither it nor Origin is refused (S-CSRF-2);
+* ``Origin: http://testserver`` and no ``Sec-Fetch-Site`` -- a browser sends Sec-Fetch-Site
+  only to secure origins (HTTPS or localhost), so on ``http://aon-server.local`` the real
+  Origin is all the app gets (S-CSRF-6); a form post with neither is refused (S-CSRF-2);
 * a session cookie for the first account, made the same way /login makes one.
 """
 
@@ -16,7 +17,7 @@ import secrets
 from fastapi.testclient import TestClient
 
 TEST_PEER = ("192.168.1.50", 50000)
-BROWSER_HEADERS = {"Sec-Fetch-Site": "same-origin"}
+BROWSER_HEADERS = {"Origin": "http://testserver"}
 
 
 def ensure_password() -> int:
@@ -35,7 +36,7 @@ def ensure_password() -> int:
 
 
 def signed_in(app, **kw) -> TestClient:
-    """A TestClient on the LAN with Sec-Fetch-Site: same-origin and a session cookie."""
+    """A TestClient on the LAN with the app's own Origin (no Sec-Fetch-Site) and a session cookie."""
     from buildhub import auth
     from buildhub.api.security import COOKIE
 

@@ -1,4 +1,4 @@
-"""Sign-in and admin access control (AoN Sign-In Spec 1.0.2).
+"""Sign-in and admin access control (AoN Sign-In Spec 2.0.1).
 
 The admin routes mutate the catalog permanently (merging products, recording
 rejections, importing). These tests pin who may reach them:
@@ -48,7 +48,7 @@ CODES: list[str] = []
 _print_code = auth.SETUP.announce
 auth.SETUP.announce = lambda code: (CODES.append(code), _print_code(code))
 
-SAME = {"Sec-Fetch-Site": "same-origin", "Origin": "http://testserver"}
+SAME = {"Origin": "http://testserver"}   # a plain-HTTP LAN browser: real Origin, no Sec-Fetch-Site (S-CSRF-6)
 HTML = {"Accept": "text/html"}
 
 
@@ -178,6 +178,11 @@ def run() -> int:
         check("same-origin form write passes", r.status_code in (303, 404), True)
         r = c.post("/admin/unblock/999999/999999", headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"})
         check("Origin null + same-origin passes (S-CSRF-6)", r.status_code in (303, 404), True)
+        r = c.post("/admin/unblock/999999/999999", headers={"Origin": "null"})
+        check("Origin null alone -> 403", r.status_code, 403)
+        for path in ("/", "/admin", "/login"):
+            check(f"Referrer-Policy same-origin on {path} (S-CSRF-6)",
+                  c.get(path, headers=HTML, follow_redirects=False).headers.get("referrer-policy"), "same-origin")
         r = c.post("/admin/unblock/999999/999999", headers={"Origin": "https://evil.example"})
         check("foreign Origin -> 403", r.status_code, 403)
         r = c.post("/admin/unblock/999999/999999", headers={"Sec-Fetch-Site": "same-site"})

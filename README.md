@@ -34,7 +34,7 @@ Every page and the JSON API need a sign-in; only `/healthz` is open. No password
 
 Forgot the password? Run `docker exec BuildHub buildhub reset-password` (Docker: `docker exec build-hub buildhub reset-password`). Within a minute the log shows a new setup code; repeat steps 2 and 3. Restarting the container also prints one.
 
-Sign-in follows the AoN Sign-In Spec 1.0.2 (argon2id passwords, HttpOnly session cookie, 10 tries per 15 minutes).
+Sign-in follows the AoN Sign-In Spec 2.0.1 (argon2id passwords, HttpOnly session cookie, 10 tries per 15 minutes). The spec's optional second step and single sign-on are not in Build-Hub yet.
 
 | Setting | Default | What it's for |
 |---|---|---|
