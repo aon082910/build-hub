@@ -77,8 +77,20 @@ async def lifespan(_app: FastAPI):
     init_db()
     # Prints the first-login setup code when the first account has no password.
     auth.ensure_setup()
-    auth.security().sealer.ensure()  # the key for authenticator secrets, made at first start (S-2FA-2)
-    if not auth.sso_settings().enabled:
+    if auth.security().sealer.ensure():  # the key for authenticator secrets, made at first start (S-2FA-2)
+        auth.log_event(f"made a new key file {auth.security().sealer.path} for the authenticator secret: back it up "
+                       "with the database, or every authenticator must be set up again")
+        from ..aon_signin.one_account import SecondStepError
+        try:
+            on = auth.security().is_on()
+        except SecondStepError:
+            on = False
+        if on:
+            auth.log_event("the second step is on but its key file was missing: the old secret cannot be opened; "
+                           "sign in with a backup code, or run reset-password")
+    if auth.sso_settings().problem:
+        auth.log_event(f"single sign-on is off: {auth.sso_settings().problem}")
+    elif not auth.sso_settings().enabled:
         auth.log_event("single sign-on is off (OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_REDIRECT_URL are not all set)")
     yield
 

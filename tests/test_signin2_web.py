@@ -1,4 +1,4 @@
-"""The second step and single sign-on through Build-Hub's pages (AoN Sign-In 2.0.1, signin2.py).
+"""The second step and single sign-on through Build-Hub's pages (AoN Sign-In 2.1.0, aon_signin/one_account.py).
 
 Every client posts like a browser on a plain-HTTP LAN address: a real Origin, no Sec-Fetch-Site.
 CI runs each tests/test_*.py as a script; this file hands itself to pytest (see the end).
@@ -42,7 +42,7 @@ from buildhub.api.security import COOKIE  # noqa: E402
 from buildhub.auth import _UserStore, ensure_first_user, first_user, key_file, reset_password  # noqa: E402
 from buildhub.db.models import AuthSession, User  # noqa: E402
 from buildhub.db.session import add_signin_columns, init_db, session_scope  # noqa: E402
-from buildhub.signin2 import SSOSettings  # noqa: E402
+from buildhub.aon_signin.sso import SSOSettings  # noqa: E402
 
 PASSWORD = "correct horse battery staple"
 WRONG_CODE = "12345a"
@@ -221,6 +221,29 @@ def test_turn_off_and_new_backup_codes_need_password_and_code(logged_in):
     assert login(logged_in).headers["location"] == "/"          # one step again
 
 
+def test_turn_off_while_sso_is_linked_shows_the_message(logged_in):
+    """2.1: turn_off() raises SecondStepError while the link exists; the page shows it (S-2FA-3), no 500."""
+    secret, codes = enrol(logged_in)
+    auth.security.bind("https://idp.example|u-1")
+    r = logged_in.post("/account/security/off", data={"password": PASSWORD, "code": codes[0]})
+    assert r.status_code == 400 and "Remove the single sign-on link first." in r.text
+    assert auth.security.is_on() and auth.security.oidc_key()
+    auth.security.unbind()
+    r = logged_in.post("/account/security/off", data={"password": PASSWORD, "code": codes[1]})
+    assert r.status_code == 303 and not auth.security.is_on()
+
+
+def test_too_many_waiting_second_steps_show_a_message(logged_in, monkeypatch):
+    """2.1: begin_step can answer BUSY (no token). The page says so; it sets no step cookie and no session."""
+    enrol(logged_in)
+    sign_out(logged_in)
+    from buildhub.aon_signin import PendingFullError
+    monkeypatch.setattr(bauth.two().steps, "begin", lambda account: (_ for _ in ()).throw(PendingFullError()))
+    r = login(logged_in)
+    assert r.status_code == 503 and "Too many sign-ins are waiting" in r.text
+    assert STEP_COOKIE not in r.headers.get("set-cookie", "") and COOKIE not in r.cookies
+
+
 def test_no_backup_codes_left_sends_to_the_security_page(logged_in):
     secret, codes = enrol(logged_in)
     for c in codes:
@@ -341,8 +364,11 @@ def test_sso_hand_bind_then_sign_in(provider):
 
 def test_sso_with_provider_2fa_skips_the_app_step(provider):
     auth.configure_sso(SSOSettings.from_env({**oidc_fake.sso_env(), "OIDC_PROVIDER_2FA": "true"}), provider)
-    auth.security.bind(f"{oidc_fake.ISSUER}|u-123")
     c = browser()
+    assert login(c).status_code == 303
+    enrol(c)                                                     # 2.1: a link needs the second step on
+    sign_out(c)
+    assert auth.security.bind(f"{oidc_fake.ISSUER}|u-123")
     q = oidc_fake.begin(c, provider)
     r = callback(c, q)
     assert r.headers["location"] == "/" and COOKIE in r.cookies

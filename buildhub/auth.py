@@ -15,7 +15,7 @@ Settings, read from the environment on every call so tests can change them:
 ``OIDC_*``            single sign-on, off until issuer, client ID and redirect URL are set
 
 The optional second step (authenticator app, backup codes) and single sign-on are in
-``signin2.py``; their state is the ``users.security`` column. The authenticator secret is
+``aon_signin/one_account.py``; their state is the ``users.security`` column. The authenticator secret is
 sealed with the key file ``signin.key`` next to the database (S-2FA-2).
 """
 
@@ -47,7 +47,9 @@ from .aon_signin import (
 from .config import config_dir, get_settings
 from .db.models import AuthSession, User, utcnow
 from .db.session import session_scope
-from .signin2 import SSO, Sealer, Security, SignIn2, SSOSettings
+from .aon_signin.one_account import Security, SignIn2
+from .aon_signin.seal import Sealer
+from .aon_signin.sso import SSO, SSOSettings
 
 DEFAULT_USERNAME = "aon0829"
 
@@ -111,7 +113,7 @@ SETUP = SetupCode(_announce, start=False)
 LIMITER = Limiter()
 
 
-# ------------------------------------------- second step and single sign-on (signin2.py)
+# ------------------------------------------- second step and single sign-on (aon_signin/one_account.py)
 
 APP_NAME = "Build-Hub"
 _TWO: Optional[SignIn2] = None
@@ -128,7 +130,7 @@ def key_file() -> Path:
 
 
 class _UserStore:
-    """signin2.Store for the users.security column: load, and compare-and-swap (S-2FA-1)."""
+    """one_account.Store for the users.security column: load, and compare-and-swap (S-2FA-1)."""
 
     def __init__(self, username: str) -> None:
         self.username = username

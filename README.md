@@ -34,7 +34,7 @@ Every page and the JSON API need a sign-in; only `/healthz` is open. No password
 
 Forgot the password? Run `docker exec BuildHub buildhub reset-password` (Docker: `docker exec build-hub buildhub reset-password`). Within a minute the log shows a new setup code; repeat steps 2 and 3. Restarting the container also prints one.
 
-Sign-in follows the AoN Sign-In Spec 2.0.1 (argon2id passwords, HttpOnly session cookie, 10 tries per 15 minutes).
+Sign-in follows the AoN Sign-In Spec 2.1.0 (argon2id passwords, HttpOnly session cookie, 10 tries per 15 minutes).
 
 **Second step (optional).** On **Account > Sign-in security**, turn on a code from an authenticator app (Aegis, 2FAS, Google Authenticator, 1Password). You get 10 backup codes, shown once; each works once in place of a code. After that, a right password asks for the code before you are signed in, and wrong codes count toward the same 10-tries limit. Turning it off or making new backup codes needs the password and a code. The secret is encrypted with the key file `signin.key` next to the database (`/config/db/signin.key` in Docker): back it up together with the database. Without it, sign in with a backup code and set the second step up again, or run `reset-password`. The machine token (`BUILDHUB_ADMIN_TOKEN`) is not affected.
 
@@ -47,7 +47,7 @@ Sign-in follows the AoN Sign-In Spec 2.0.1 (argon2id passwords, HttpOnly session
 | Port | `8000` | Web UI |
 | `/config` | `/mnt/user/appdata/build-hub` | Database and settings |
 | `AUTH_USERNAME` | `aon0829` | Name of the first account (used only on a fresh install) |
-| `TRUSTED_PROXIES` | none | IPs or CIDRs of reverse proxies whose `X-Forwarded-*` headers count. Leave empty for a Cloudflare tunnel |
+| `TRUSTED_PROXIES` | none | IPs or CIDRs of reverse proxies whose `X-Forwarded-*` headers count. **Set it behind a tunnel or proxy** (AoN Sign-In S-RATE-4): 50 failed sign-ins in 15 minutes from one client address block that address for every user name, and with it empty every visitor has the proxy's address, so 50 wrong tries by anyone lock everyone out for up to 15 minutes. List the address the tunnel's or proxy's requests arrive from (look at `client=` in a sign-in log line); the proxy must send `X-Forwarded-For`. |
 | `CORS_ORIGINS` | none | Extra origins allowed to send changes, comma-separated. Rarely needed |
 | `BUILDHUB_ADMIN_TOKEN` | none | Optional token for scripts: `Authorization: Bearer <token>` on any route, including `/api/*` |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URL` | none | Single sign-on provider, client and `https://<address>/auth/oidc/callback`. Off until all three are set |
