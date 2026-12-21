@@ -24,6 +24,9 @@
   <h2 class="section-head">Sign-in security</h2>
   <p class="muted">Second step with an authenticator app, backup codes{% if sso %} and single sign-on{% endif %}.</p>
   <p><a class="btn" href="/account/security">Open sign-in security</a></p>
+  {% if user.role == "admin" %}<h2 class="section-head">API tokens</h2>
+  <p class="muted">Tokens for scripts: read-only or full access.</p>
+  <p><a class="btn" href="/account/tokens">Open API tokens</a></p>{% endif %}
   <form method="post" action="/logout" class="signin-form">
     <button class="btn" type="submit">Sign out</button>
   </form>

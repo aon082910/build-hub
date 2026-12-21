@@ -6,7 +6,7 @@ AoN Sign-In Spec 2.0.1. Every POST here passes the spec's cross-site check
 
 * Optional second step (S-2FA-5): when it is on, a right password makes no session; it
   starts a 5-minute pending step (cookie ``buildhub_step``) and ``/login/code`` asks for
-  the code. Set up on ``/account/security``; state and rules are in ``signin2.py``.
+  the code. Set up on ``/account/security``; state and rules are in ``aon_signin/one_account.py``.
 * Single sign-on (S-OIDC-*) is off until OIDC_ISSUER, OIDC_CLIENT_ID and
   OIDC_REDIRECT_URL are set; while off its routes answer 404. Only the admin's hand bind
   on ``/account/security`` links it (S-OIDC-8).
@@ -32,7 +32,8 @@ from ..aon_signin import (
     limit_key,
     session_cookie,
 )
-from ..signin2 import BLOCKED as S_BLOCKED, DONE, ENDED, LINKED, STEP as S_STEP, SecondStepError, qr_data_uri
+from ..aon_signin.one_account import (BLOCKED as S_BLOCKED, BUSY, DONE, ENDED, LINKED, STEP as S_STEP,
+                                     SecondStepError, qr_data_uri)
 from .security import (
     COOKIE,
     client,
@@ -137,7 +138,10 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
     if auth.second_step_on(user_id):
         # S-2FA-5: no session and no limiter success until the code is right (begin_step counts it).
         auth.end_session(request.cookies.get(COOKIE, ""))
-        return _step_redirect(request, auth.two().begin_step(addr).token, next)
+        begun = auth.two().begin_step(addr)
+        if begun.result == BUSY:  # too many second steps are waiting: no session, no token
+            return _page(request, "login.html", 503, error=begun.message, **ctx)
+        return _step_redirect(request, begun.token, next)
     auth.LIMITER.success(key)
     auth.log_event(f"sign-in ok user={username!r} client={addr}")
     return _start_session(request, user_id, next)
@@ -333,7 +337,7 @@ def account(request: Request, current: str = Form(""), password: str = Form(""),
     return _page(request, "account.html", user=user, done=True)
 
 
-# ------------------------------------------- second step and SSO link (signin2.py)
+# ------------------------------------------- second step and SSO link (aon_signin/one_account.py)
 
 
 def _security_page(request: Request, user, status: int = 200, **ctx) -> HTMLResponse:
@@ -410,7 +414,10 @@ def security_off(request: Request, password: str = Form(""), code: str = Form(""
     err = auth.confirm_owner(user.user_id, client(request)[0], password[:MAX_FIELD], code[:MAX_FIELD])
     if err:
         return _security_page(request, user, 400, error=err)
-    auth.security().turn_off()
+    try:
+        auth.security().turn_off()
+    except SecondStepError as e:  # while single sign-on is linked: unlink first (S-2FA-3)
+        return _security_page(request, user, 400, error=str(e))
     auth.log_event(f"second step turned off user={user.username!r} client={client(request)[0]}")
     return RedirectResponse(SECURITY_PAGE + "?msg=" + quote("The second step is off."), status_code=303)
 

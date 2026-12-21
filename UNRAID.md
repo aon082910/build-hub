@@ -94,7 +94,7 @@ Add these variables:
 | Variable | Value | Why |
 |---|---|---|
 | `AUTH_USERNAME` | `aon0829` | First account. See **First login** below |
-| `TRUSTED_PROXIES` | *(empty)* | Only for a reverse proxy container whose `X-Forwarded-*` headers should count. Leave empty for a Cloudflare tunnel |
+| `TRUSTED_PROXIES` | *(empty)* | The Cloudflare tunnel or reverse proxy container whose `X-Forwarded-*` headers should count. **Set it behind a tunnel or proxy** (AoN Sign-In S-RATE-4): 50 failed sign-ins in 15 minutes from one client address block that address for every user name, and with it empty every visitor has the proxy's address, so 50 wrong tries by anyone lock everyone out for up to 15 minutes. List the address the tunnel's or proxy's requests arrive from (look at `client=` in a sign-in log line); the proxy must send `X-Forwarded-For`. |
 | `TZ` | `America/New_York` | The crawl schedule is interpreted in this zone |
 | `PUID` | `99` | Unraid's `nobody` -- keeps appdata editable from the host |
 | `PGID` | `100` | Unraid's `users` |
@@ -140,10 +140,18 @@ container also prints one. Nothing resets a password over the web.
 
 **Change the password.** Signed in, open **Account** in the top bar.
 
-**Scripts.** `BUILDHUB_ADMIN_TOKEN` (advanced, optional) lets scripts in without a
-session, on any route including `/api/*`: `curl -H "Authorization: Bearer <token>" ...`,
-or as the HTTP Basic password with any username. A browser no longer shows a Basic password
-dialog; people sign in at `/login`.
+**Scripts.** Make an API token on **Account > API tokens** (AoN Sign-In S-TOK-1): a *read*
+token reads (GET), a *full* token can also change the catalog. It starts with `bh_`, is shown once,
+and is revoked on the same page. Send it as `curl -H "Authorization: Bearer bh_..." ...`. Neither kind
+opens the account pages.
+
+**The old `BUILDHUB_ADMIN_TOKEN` stops working on 2027-04-01** (AoN Sign-In S-TOK-2). Until then it
+works as before (Bearer, or the HTTP Basic password with any username), the log names the variable and
+the date at every start and when it is used (once a day), and the token page lists it as "old token,
+stops working on 2027-04-01" with a **Make a new token** button. That button makes a full-access token
+and keeps the old one working, so you can change your scripts one at a time. From that date the token
+is refused even if the variable is still set; remove the variable. A browser no longer shows a Basic
+password dialog; people sign in at `/login`.
 
 **Updating from 1.1.x.** Back up the host folder mapped to `/config` first (at
 least `db/`; template default `/mnt/user/appdata/build-hub`, older guides use
@@ -159,14 +167,19 @@ without one.
 
 ## The two settings that will bite you
 
-### 1. `TRUSTED_PROXIES` -- leave it empty unless you run a proxy container
+### 1. `TRUSTED_PROXIES` -- set it behind a tunnel or proxy
 
 Forwarding headers (`X-Forwarded-For`, `Cf-Connecting-IP`, ...) count only when
 they come from an address in this list. A Cloudflare tunnel on the server makes
-internet traffic arrive from 127.0.0.1 or the Docker bridge, so trusting those
-addresses would make the internet look local. Leave the list empty for a tunnel.
-For a reverse proxy container (SWAG, Nginx Proxy Manager), list its address or
-network, for example `172.18.0.0/16`.
+internet traffic arrive from 127.0.0.1 or the Docker bridge. A request from a listed
+proxy that has a forwarding header but no usable `X-Forwarded-For` is never local, so
+listing the tunnel does not make the internet look local. Since AoN Sign-In 2.1
+(S-RATE-4) 50 failed sign-ins in 15 minutes from one client address block that address
+for every user name: with the list empty every visitor has the proxy's address, so 50
+wrong tries by anyone lock everyone out for up to 15 minutes. List the address the
+tunnel's requests arrive from (the `client=` value in a sign-in log line, for example
+the Docker bridge gateway) or, for a reverse proxy container (SWAG, Nginx Proxy
+Manager), its address or network, for example `172.18.0.0/16`.
 
 The proxy or tunnel must keep the public `Host` header (cloudflared does unless an
 "HTTP Host Header" override is set), or every sign-in and form fails with 403.

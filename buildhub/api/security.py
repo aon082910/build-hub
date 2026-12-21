@@ -12,11 +12,13 @@ A request is let in with either of:
 * a browser session from ``/login`` (cookie ``buildhub_session``). Routes that
   change the catalog also need the ``admin`` role. Writes must pass the spec's cross-site check
   (``check_write``: S-CSRF-4, S-CSRF-1, S-CSRF-6, S-CSRF-2), or
-* the machine token ``BUILDHUB_ADMIN_TOKEN``, sent as ``Authorization: Bearer
-  <token>`` or as the HTTP Basic password (any username). Scripts used it on the
-  admin routes before 1.2.0; it keeps working there and now opens ``/api/*`` too. Without a cookie, a token request skips
-  the cross-site check (S-CSRF-3) unless it carries browser headers (``Origin`` or
-  ``Sec-Fetch-Site``); then it must pass ``check_write`` too.
+* an API token (S-TOK-1, ``tokens.py``): ``Authorization: Bearer bh_...``, made on Account > API tokens. Scope
+  ``read`` opens GET, HEAD and OPTIONS; scope ``full`` opens everything the old environment token opened. Neither
+  opens ``/account/*``. Or
+* the old machine token ``BUILDHUB_ADMIN_TOKEN`` (S-TOK-2), as a Bearer token or the HTTP Basic password (any
+  username), until ``tokens.LEGACY_CUTOFF``; refused after it. It opens every route like before.
+  Without a cookie, a token request skips the cross-site check (S-CSRF-3) unless it carries browser headers
+  (``Origin`` or ``Sec-Fetch-Site``); then it must pass ``check_write`` too.
 
 Being on localhost or the LAN is never enough on its own any more: a Cloudflare
 tunnel or reverse proxy on the same host makes internet traffic arrive from
@@ -30,8 +32,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import hmac
-import os
 from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import quote
@@ -40,7 +40,7 @@ from fastapi import HTTPException, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from .. import auth
+from .. import auth, tokens
 
 COOKIE = "buildhub_session"
 
@@ -49,10 +49,6 @@ OPEN_PATHS = frozenset({"/login", "/login/code", "/setup", "/logout", "/healthz"
                         "/auth/oidc/start", "/auth/oidc/callback"})
 OPEN_PREFIXES = ("/static/",)
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
-
-
-def admin_token() -> str:
-    return os.environ.get("BUILDHUB_ADMIN_TOKEN", "").strip()
 
 
 # ------------------------------------------------------------------ requests
@@ -106,13 +102,38 @@ def _supplied_token(request: Request) -> str:
     return ""
 
 
-def token_ok(request: Request) -> bool:
-    want = admin_token()
+@dataclass(frozen=True)
+class Caller:
+    """Who passed require_admin: a signed-in account, or a token. ``scope`` is "full" for a session."""
+
+    username: str
+    via: str  # "session" or "token"
+    scope: str = "full"
+    legacy: bool = False  # the old BUILDHUB_ADMIN_TOKEN (S-TOK-2)
+
+
+def token_caller(request: Request) -> Optional[Caller]:
+    """The token that signs this request in, or None. A new token (``bh_``) must come as a Bearer token; the old
+    environment token also as the HTTP Basic password (S-TOK-2). Neither is ever logged."""
+    cached = getattr(request.state, "token_caller", False)
+    if cached is not False:
+        return cached
     got = _supplied_token(request)
-    if not want or not got:
-        return False
-    # compare_digest, not ==, so a wrong token cannot be recovered by timing.
-    return hmac.compare_digest(got.encode("utf-8"), want.encode("utf-8"))
+    caller: Optional[Caller] = None
+    if got.startswith(tokens.PREFIX):
+        if request.headers.get("authorization", "").lower().startswith("bearer "):
+            info = tokens.lookup(got)
+            if info is not None:
+                caller = Caller(f"token:{info.name}", "token", info.scope)
+    elif tokens.legacy_matches(got):
+        tokens.warn_legacy_used(auth.log_event)
+        caller = Caller("token", "token", "full", legacy=True)
+    request.state.token_caller = caller
+    return caller
+
+
+def token_ok(request: Request) -> bool:
+    return token_caller(request) is not None
 
 
 def signed_in(request: Request) -> Optional[auth.SignedIn]:
@@ -150,7 +171,7 @@ def _wants_html(request: Request) -> bool:
 
 
 _CROSS_SITE = "Cross-site request refused. Reload the page and try again."
-_SIGN_IN = "Sign in at /login, or send BUILDHUB_ADMIN_TOKEN as a Bearer token."
+_SIGN_IN = "Sign in at /login, or send an API token as a Bearer token (Account > API tokens)."
 
 
 async def signin_middleware(request: Request, call_next) -> Response:
@@ -174,7 +195,12 @@ async def _signin(request: Request, call_next) -> Response:
             return JSONResponse({"detail": _CROSS_SITE}, status_code=403)
         return await call_next(request)
 
-    if token_ok(request):
+    caller = await run_in_threadpool(token_caller, request)
+    if caller is not None:
+        if not caller.legacy and path.startswith("/account"):
+            return JSONResponse({"detail": "API tokens do not open the account pages."}, status_code=403)
+        if caller.scope == "read" and request.method not in SAFE_METHODS:
+            return JSONResponse({"detail": "This API token is read-only."}, status_code=403)
         if request.method not in SAFE_METHODS and _browserish(request) and not write_allowed(request):
             auth.log_event(f"refused cross-site {request.method} {path} client={client(request)[0]}")
             return JSONResponse({"detail": _CROSS_SITE}, status_code=403)
@@ -188,14 +214,6 @@ async def _signin(request: Request, call_next) -> Response:
     return JSONResponse({"detail": _SIGN_IN}, status_code=401)
 
 
-@dataclass(frozen=True)
-class Caller:
-    """Who passed require_admin: a signed-in account, or the machine token."""
-
-    username: str
-    via: str  # "session" or "token"
-
-
 def require_admin(request: Request) -> Caller:
     """Gate a route that changes the catalog to admins. Raises 303/401/403 otherwise."""
     user = signed_in(request)
@@ -205,10 +223,13 @@ def require_admin(request: Request) -> Caller:
         require_write_allowed(request)
         return Caller(user.username, "session")
 
-    if token_ok(request):
+    caller = token_caller(request)
+    if caller is not None:
+        if caller.scope == "read":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "This API token is read-only.")
         if _browserish(request):
             require_write_allowed(request)
-        return Caller("token", "token")
+        return caller
 
     # The middleware normally answers first; this covers the app without it.
     auth.ensure_setup()

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}API tokens — BuildHub{% endblock %}
+
+{% block content %}
+<section class="panel signin">
+  <h1>API tokens</h1>
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  {% if msg %}<p class="muted" role="status">{{ msg }}</p>{% endif %}
+
+  {% if new_token %}
+  <h2 class="section-head">Your new token</h2>
+  <p>Copy it now. It is not shown again. Send it as <code>Authorization: Bearer {{ prefix }}…</code>
+    ({{ "read-only" if new_scope == "read" else "full access" }}).</p>
+  <p><code class="break">{{ new_token }}</code></p>
+  <p><a class="btn btn-primary" href="/account/tokens">Done</a></p>
+  {% else %}
+  <p class="muted">For scripts. A <b>read</b> token can only read (GET). A <b>full</b> token can also change the
+    catalog, like the old <code>{{ legacy_var }}</code>. Neither opens the account pages.</p>
+
+  <h2 class="section-head">Tokens</h2>
+  {% if rows %}
+  <table class="tokens">
+    <thead><tr><th>Name</th><th>Access</th><th>Made</th><th>Last used</th><th></th></tr></thead>
+    <tbody>
+    {% for t in rows %}
+      <tr>
+        <td>{{ t.name }}</td>
+        <td>{{ "read" if t.scope == "read" else "full" }}</td>
+        <td>{{ t.created_at.strftime("%Y-%m-%d") }}</td>
+        <td>{{ t.last_used_at.strftime("%Y-%m-%d %H:%M") + " UTC" if t.last_used_at else "never" }}</td>
+        <td><form method="post" action="/account/tokens/revoke"><input type="hidden" name="token_id" value="{{ t.id }}">
+          <button class="btn" type="submit">Revoke</button></form></td>
+      </tr>
+    {% endfor %}
+    {% if legacy_set %}
+      <tr>
+        <td>{{ legacy_var }} <small>(environment variable)</small></td>
+        <td>full</td>
+        <td colspan="2">{% if legacy_active %}old token, stops working on {{ cutoff }}{% else %}no effect since {{ cutoff }}: remove the variable{% endif %}</td>
+        <td>{% if legacy_active %}<form method="post" action="/account/tokens/legacy">
+          <button class="btn" type="submit">Make a new token</button></form>{% endif %}</td>
+      </tr>
+    {% endif %}
+    </tbody>
+  </table>
+  {% elif legacy_set %}
+  <table class="tokens">
+    <thead><tr><th>Name</th><th>Access</th><th colspan="2">Status</th><th></th></tr></thead>
+    <tbody>
+      <tr>
+        <td>{{ legacy_var }} <small>(environment variable)</small></td>
+        <td>full</td>
+        <td colspan="2">{% if legacy_active %}old token, stops working on {{ cutoff }}{% else %}no effect since {{ cutoff }}: remove the variable{% endif %}</td>
+        <td>{% if legacy_active %}<form method="post" action="/account/tokens/legacy">
+          <button class="btn" type="submit">Make a new token</button></form>{% endif %}</td>
+      </tr>
+    </tbody>
+  </table>
+  {% else %}
+  <p>No tokens yet.</p>
+  {% endif %}
+  {% if legacy_active %}<p class="muted">"Make a new token" makes a full-access token and keeps the old one working
+    until {{ cutoff }}, so you can change your scripts one at a time. After {{ cutoff }} the old token is refused.</p>{% endif %}
+
+  <h2 class="section-head">Make a token</h2>
+  <form method="post" action="/account/tokens/new" class="signin-form">
+    <label>Name
+      <input type="text" name="name" maxlength="64" placeholder="for example nightly export" required>
+    </label>
+    <label>Access
+      <select name="scope">
+        <option value="read">read only</option>
+        <option value="full">full access</option>
+      </select>
+    </label>
+    <button class="btn btn-primary" type="submit">Make token</button>
+  </form>
+  {% endif %}
+  <p><a href="/account">Back to the account</a></p>
+</section>
+{% endblock %}

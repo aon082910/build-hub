@@ -19,9 +19,9 @@ services:
       BUILDHUB_MODE: serve            # web UI + scheduler in one process
       # First account; its one-time setup code is printed to `docker logs buildhub`.
       AUTH_USERNAME: aon0829
-      # Reverse proxies whose X-Forwarded-* headers count. Empty for a Cloudflare tunnel.
+      # Reverse proxies or tunnel whose X-Forwarded-* headers count. Set it behind a tunnel (S-RATE-4: with it empty one address is shared by every visitor).
       TRUSTED_PROXIES: ""
-      # Optional token for scripts, any route (Authorization: Bearer ...).
+      # OLD token for scripts, stops working on 2027-04-01: use Account > API tokens instead.
       BUILDHUB_ADMIN_TOKEN: ""
       TRANSLATE_PROVIDER: none
       # ANTHROPIC_API_KEY: ""
