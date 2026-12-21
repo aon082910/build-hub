@@ -14,7 +14,7 @@ Image: [allornothing/build-hub](https://hub.docker.com/r/allornothing/build-hub)
 
 **Unraid:** search **build-hub** in Apps and keep `--shm-size=1g` in Extra Parameters. Without it the built-in browser crashes quietly and some sites return nothing. The full guide is in `UNRAID.md`.
 
-**Docker:**
+**Docker** (PC or server with an Intel or AMD processor, or a Raspberry Pi 4 or 5 with a 64-bit system):
 
 ```bash
 docker run -d --name build-hub -p 8000:8000 --shm-size=1g \

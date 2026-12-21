@@ -26,3 +26,25 @@ jobs:
             echo "=== $f ==="
             python "$f"
           done
+
+  # The image is built and started natively on both CPUs it is published for:
+  # amd64 (Unraid, most PCs) and arm64 (Raspberry Pi 4/5 with a 64-bit OS).
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    name: image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t build-hub:ci .
+
+      - name: Start it and check it
+        run: sh .github/scripts/smoke-test.sh build-hub:ci
