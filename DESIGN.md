@@ -6,11 +6,11 @@ Read this before you change `buildhub/web/static/app.css` or the templates in `b
 
 **Octopart** (octopart.com: the search results page and a part's page). Octopart does the job Build-Hub does: one search across many distributors, each part shown with a table of offers, stock and price breaks. Values below come from Octopart's live search page for "esp32" (its Tailwind styles and a 1920px screenshot), read on 2026-12-20. Build-Hub should feel like that:
 
-- A white header with a 1px rule under it: the name on the left, one long search box with a square blue search button, a few plain text links on the right.
+- A white header with a 1px rule under it: the name on the left, one long search box with a square teal search button, a few plain text links on the right.
 - A light gray page (`#f3f4f6`). Content sits in white boxes with a 1px gray border and square-ish 4px corners.
-- Each result is a white box with a 4px blue rule across its top. The part name is a large blue link, the price sits next to it, the description is small gray text under it.
-- Offer tables are the heart of the page: a plain header row, zebra rows (white and light gray), numbers right-aligned, prices as blue links.
-- One brand color, blue `#0a70cf`, for the main button, links and the current item. Text is near-black `#303336`.
+- Each result is a white box with a 4px teal rule across its top. The part name is a large teal link, the price sits next to it, the description is small gray text under it.
+- Offer tables are the heart of the page: a plain header row, zebra rows (white and light gray), numbers right-aligned, prices as teal links.
+- One brand color, our own teal `#0b6e7c`, for the main button, links and the current item. Text is near-black `#303336`.
 - Secondary buttons are white with a gray border and dark text, like "Datasheet" and "Add to BOM".
 - Tabs are text with a 2px underline under the current one ("Price & Availability").
 
@@ -19,8 +19,8 @@ What we change on purpose:
 - No Inter webfont. Build-Hub loads nothing from outside the box, so it asks for `Inter` first (installed on some machines) and falls back to system fonts.
 - Octopart's input border (`#d0d5dd`, 1.5:1) fails WCAG AA for controls (3:1). Inputs use `--control` (`#8c96a2`, 3:1), the same gray as Octopart's secondary button border.
 - Build-Hub keeps a dark mode (it follows the system setting). Octopart has none; the dark values below keep the same roles.
-- Search results stay a grid of cards on wide screens (Build-Hub matches photos across sites, so the picture matters), but each card gets Octopart's blue top rule and white box.
-- No Octopart logo, name or wording. Build-Hub keeps its own name and mark.
+- Search results stay a grid of cards on wide screens (Build-Hub matches photos across sites, so the picture matters), but each card gets a teal top rule and white box.
+- No Octopart logo, main color, name or wording. Build-Hub keeps its own name and mark.
 
 ## Colors
 
@@ -33,9 +33,9 @@ What we change on purpose:
 | `--control` | `#8c96a2` | `#757d87` | Borders of inputs, selects and secondary buttons. 3:1 or more. |
 | `--ink` | `#303336` | `#e6e8eb` | Body text and titles. |
 | `--ink-soft` | `#5f6670` | `#9aa3ad` | Help text, descriptions, meta, table header text. 5.3:1 on gray. |
-| `--accent` | `#0a70cf` | `#1f6fc4` | Main button, search button, current-tab underline, result top rule. White text on it 5:1. |
+| `--accent` | `#0b6e7c` | `#0f7683` | Main button, search button, current-tab underline, result top rule. White text on it 5:1. |
 | `--accent-ink` | `#ffffff` | `#ffffff` | Text on `--accent`. |
-| `--link` | `#0a70cf` | `#4ea1ef` | Links, part names, prices in offer tables. |
+| `--link` | `#0b6e7c` | `#55c2d0` | Links, part names, prices in offer tables. |
 | `--ok-bg` / `--ok-ink` | `#e7f4ee` / `#2f6b50` | `#163126` / `#5fbf8f` | Good: best price, in stock, savings. Octopart's green `#3a7e60`, darkened for text on the tint. |
 | `--warn-bg` / `--warn-ink` | `#fff4e0` / `#8a5300` | `#33260e` / `#f0bf6a` | Needs a forwarding agent, missing line. |
 | `--best` | `#eef6f1` | `#17271f` | Background of the cheapest offer row. |
@@ -75,7 +75,7 @@ What we change on purpose:
 - Inputs and selects: `--panel` background, 1px `--control` border, 4px corners, 8px 10px padding, 14px text. Focus: 2px `--accent` outline.
 - The header search: one long input joined to a square `--accent` button with the word "Search".
 - Main button (`.btn-primary`, the search button, "Price it", "Apply filters"): `--accent` with white text, 4px corners, weight 600. One per view.
-- In tables, only the cheapest row (`.row-best`) keeps a blue button ("Buy"). The same button on other rows, and repeated row actions like "Merge", look secondary with `--link` text.
+- In tables, only the cheapest row (`.row-best`) keeps a teal button ("Buy"). The same button on other rows, and repeated row actions like "Merge", look secondary with `--link` text.
 - Secondary button (`.btn`): `--panel`, 1px `--control` border, `--ink` text, weight 500. Hover: `--zebra` background.
 - Quiet button (`.btn-quiet`): no border, `--link` text.
 

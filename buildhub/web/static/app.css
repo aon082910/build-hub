@@ -1,5 +1,5 @@
 /* BuildHub — single stylesheet, no external dependencies.
-   The look follows Octopart's search and part pages; see DESIGN.md. */
+   The layout follows Octopart's search and part pages, the colors are our own; see DESIGN.md. */
 
 :root {
   --bg: #f3f4f6;
@@ -9,9 +9,9 @@
   --control: #8c96a2;
   --ink: #303336;
   --ink-soft: #5f6670;
-  --accent: #0a70cf;
+  --accent: #0b6e7c;
   --accent-ink: #ffffff;
-  --link: #0a70cf;
+  --link: #0b6e7c;
   --ok-bg: #e7f4ee; --ok-ink: #2f6b50;
   --warn-bg: #fff4e0; --warn-ink: #8a5300;
   --quiet-bg: var(--zebra); --quiet-ink: var(--ink-soft);
@@ -30,8 +30,8 @@
     --control: #757d87;
     --ink: #e6e8eb;
     --ink-soft: #9aa3ad;
-    --accent: #1f6fc4;
-    --link: #4ea1ef;
+    --accent: #0f7683;
+    --link: #55c2d0;
     --ok-bg: #163126; --ok-ink: #5fbf8f;
     --warn-bg: #33260e; --warn-ink: #f0bf6a;
     --best: #17271f;
