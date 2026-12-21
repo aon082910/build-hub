@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Second step — BuildHub{% endblock %}
+
+{% block content %}
+<section class="panel signin">
+  <h1>Second step</h1>
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  <p class="muted">Enter the 6-digit code from your authenticator app, or one of your backup codes.</p>
+  <form method="post" action="/login/code" class="signin-form">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Code
+      <input type="text" name="code" autocomplete="one-time-code" maxlength="40" required autofocus>
+    </label>
+    <button class="btn btn-primary" type="submit">Continue</button>
+  </form>
+  <form method="post" action="/login/code" class="signin-form">
+    <input type="hidden" name="cancel" value="1">
+    <button class="btn" type="submit">Cancel</button>
+  </form>
+</section>
+{% endblock %}

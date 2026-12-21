@@ -21,6 +21,9 @@
     </label>
     <button class="btn btn-primary" type="submit">Change password</button>
   </form>
+  <h2 class="section-head">Sign-in security</h2>
+  <p class="muted">Second step with an authenticator app, backup codes{% if sso %} and single sign-on{% endif %}.</p>
+  <p><a class="btn" href="/account/security">Open sign-in security</a></p>
   <form method="post" action="/logout" class="signin-form">
     <button class="btn" type="submit">Sign out</button>
   </form>

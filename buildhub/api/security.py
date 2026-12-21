@@ -1,7 +1,8 @@
-"""Access control (AoN Sign-In Spec 1.0.2).
+"""Access control (AoN Sign-In Spec 2.0.1).
 
 The whole app needs a sign-in: every page, ``/api/*``, the CSV exports and
-``/media``. Only ``/login``, ``/setup``, ``/logout``, ``/healthz`` and ``/static/``
+``/media``. Only ``/login``, ``/login/code`` (the optional second step), ``/setup``,
+``/logout``, ``/healthz``, the single sign-on start and callback, and ``/static/``
 are open (Joseph's answer to open question 7 in the Shared Sign-In note, the same
 rule as SourceHub). ``signin_middleware`` enforces this; ``require_admin`` on the
 routes that change the catalog also checks the account's role.
@@ -44,7 +45,8 @@ from .. import auth
 COOKIE = "buildhub_session"
 
 # Reachable without signing in.
-OPEN_PATHS = frozenset({"/login", "/setup", "/logout", "/healthz"})
+OPEN_PATHS = frozenset({"/login", "/login/code", "/setup", "/logout", "/healthz",
+                        "/auth/oidc/start", "/auth/oidc/callback"})
 OPEN_PREFIXES = ("/static/",)
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
@@ -153,6 +155,14 @@ _SIGN_IN = "Sign in at /login, or send BUILDHUB_ADMIN_TOKEN as a Bearer token."
 
 async def signin_middleware(request: Request, call_next) -> Response:
     """Let a request through only with a session or the machine token."""
+    response = await _signin(request, call_next)
+    # S-CSRF-6 (2.0.1): a plain-HTTP LAN browser sends no Sec-Fetch-Site, so the app's own forms must keep
+    # a real Origin. "no-referrer" would turn it into "null"; same-origin keeps it and hides it from others.
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    return response
+
+
+async def _signin(request: Request, call_next) -> Response:
     path = request.url.path
     if path in OPEN_PATHS or path.startswith(OPEN_PREFIXES):
         return await call_next(request)

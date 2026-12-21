@@ -77,6 +77,9 @@ async def lifespan(_app: FastAPI):
     init_db()
     # Prints the first-login setup code when the first account has no password.
     auth.ensure_setup()
+    auth.security().sealer.ensure()  # the key for authenticator secrets, made at first start (S-2FA-2)
+    if not auth.sso_settings().enabled:
+        auth.log_event("single sign-on is off (OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_REDIRECT_URL are not all set)")
     yield
 
 

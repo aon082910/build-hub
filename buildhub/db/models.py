@@ -635,6 +635,9 @@ class User(Base, TimestampMixin):
     pass_hash: Mapped[Optional[str]] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16), default="admin")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # The optional second step and the single sign-on link (signin2.py): one JSON object, changed
+    # only by compare-and-swap. NULL while neither is set up. Cleared by reset-password.
+    security: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
 
 
 class AuthSession(Base):
@@ -648,3 +651,6 @@ class AuthSession(Base):
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # How the session was made: "password" or "sso". Only a password session may link single
+    # sign-on (S-OIDC-8). NULL in sessions made before 2.0.1, read as "password".
+    method: Mapped[Optional[str]] = mapped_column(String(16), nullable=True, default="password")

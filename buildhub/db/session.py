@@ -65,6 +65,23 @@ def session_scope() -> Iterator[Session]:
         s.close()
 
 
+# Columns added after a table first shipped. create_all() makes new tables only, so an
+# upgraded database gets these with ALTER TABLE (nullable, so no default is needed).
+SIGNIN_COLUMNS = (("users", "security", "TEXT"), ("auth_sessions", "method", "VARCHAR(16)"))
+
+
+def add_signin_columns(engine) -> None:
+    """Add the sign-in 2.0.1 columns to a database made by Build-Hub 1.2.x or older (SQLite)."""
+    if not str(engine.url).startswith("sqlite"):
+        return
+    with engine.connect() as conn:
+        for table, column, ddl in SIGNIN_COLUMNS:
+            have = {row[1] for row in conn.exec_driver_sql(f'PRAGMA table_info("{table}")')}
+            if have and column not in have:
+                conn.exec_driver_sql(f'ALTER TABLE "{table}" ADD COLUMN "{column}" {ddl}')
+        conn.commit()
+
+
 def init_db() -> None:
     """Create tables, FTS index, and seed reference data. Idempotent."""
     from . import models  # noqa: F401  (registers mappers)
@@ -73,6 +90,7 @@ def init_db() -> None:
 
     engine = get_engine()
     Base.metadata.create_all(engine)
+    add_signin_columns(engine)
     ensure_fts(engine)
     with session_scope() as s:
         seed_reference_data(s)
