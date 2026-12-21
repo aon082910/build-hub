@@ -53,9 +53,10 @@ from ..db.models import (
     Supplier,
 )
 from ..db.search import drop_product, index_product, search_product_ids, suggest
-from .. import auth
+from .. import auth, tokens
 from .security import Caller, require_admin, signin_middleware
 from .signin import router as signin_router
+from .token_pages import router as token_router
 from ..db.session import get_session, init_db
 from ..pipeline.matching import (
     clear_rejections,
@@ -77,6 +78,7 @@ async def lifespan(_app: FastAPI):
     init_db()
     # Prints the first-login setup code when the first account has no password.
     auth.ensure_setup()
+    tokens.warn_legacy_start(auth.log_event)  # S-TOK-2: the old BUILDHUB_ADMIN_TOKEN and its cut-off date
     if auth.security().sealer.ensure():  # the key for authenticator secrets, made at first start (S-2FA-2)
         auth.log_event(f"made a new key file {auth.security().sealer.path} for the authenticator secret: back it up "
                        "with the database, or every authenticator must be set up again")
@@ -108,6 +110,7 @@ templates = Jinja2Templates(directory=str(WEB / "templates"))
 app.mount("/static", StaticFiles(directory=str(WEB / "static")), name="static")
 app.mount("/media", StaticFiles(directory=str(get_settings().media_path)), name="media")
 app.include_router(signin_router)
+app.include_router(token_router)
 # Every route except /login, /setup, /logout, /healthz and /static/ needs a sign-in.
 app.middleware("http")(signin_middleware)
 

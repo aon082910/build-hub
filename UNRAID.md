@@ -140,10 +140,18 @@ container also prints one. Nothing resets a password over the web.
 
 **Change the password.** Signed in, open **Account** in the top bar.
 
-**Scripts.** `BUILDHUB_ADMIN_TOKEN` (advanced, optional) lets scripts in without a
-session, on any route including `/api/*`: `curl -H "Authorization: Bearer <token>" ...`,
-or as the HTTP Basic password with any username. A browser no longer shows a Basic password
-dialog; people sign in at `/login`.
+**Scripts.** Make an API token on **Account > API tokens** (AoN Sign-In S-TOK-1): a *read*
+token reads (GET), a *full* token can also change the catalog. It starts with `bh_`, is shown once,
+and is revoked on the same page. Send it as `curl -H "Authorization: Bearer bh_..." ...`. Neither kind
+opens the account pages.
+
+**The old `BUILDHUB_ADMIN_TOKEN` stops working on 2027-04-01** (AoN Sign-In S-TOK-2). Until then it
+works as before (Bearer, or the HTTP Basic password with any username), the log names the variable and
+the date at every start and when it is used (once a day), and the token page lists it as "old token,
+stops working on 2027-04-01" with a **Make a new token** button. That button makes a full-access token
+and keeps the old one working, so you can change your scripts one at a time. From that date the token
+is refused even if the variable is still set; remove the variable. A browser no longer shows a Basic
+password dialog; people sign in at `/login`.
 
 **Updating from 1.1.x.** Back up the host folder mapped to `/config` first (at
 least `db/`; template default `/mnt/user/appdata/build-hub`, older guides use

@@ -49,7 +49,7 @@ Sign-in follows the AoN Sign-In Spec 2.1.0 (argon2id passwords, HttpOnly session
 | `AUTH_USERNAME` | `aon0829` | Name of the first account (used only on a fresh install) |
 | `TRUSTED_PROXIES` | none | IPs or CIDRs of reverse proxies whose `X-Forwarded-*` headers count. **Set it behind a tunnel or proxy** (AoN Sign-In S-RATE-4): 50 failed sign-ins in 15 minutes from one client address block that address for every user name, and with it empty every visitor has the proxy's address, so 50 wrong tries by anyone lock everyone out for up to 15 minutes. List the address the tunnel's or proxy's requests arrive from (look at `client=` in a sign-in log line); the proxy must send `X-Forwarded-For`. |
 | `CORS_ORIGINS` | none | Extra origins allowed to send changes, comma-separated. Rarely needed |
-| `BUILDHUB_ADMIN_TOKEN` | none | Optional token for scripts: `Authorization: Bearer <token>` on any route, including `/api/*` |
+| `BUILDHUB_ADMIN_TOKEN` | none | **Old token, stops working on 2027-04-01.** Optional token for scripts: `Authorization: Bearer <token>` on any route, including `/api/*`. Make an API token on **Account > API tokens** instead (see "API tokens for scripts"); from 2027-04-01 this variable has no effect |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URL` | none | Single sign-on provider, client and `https://<address>/auth/oidc/callback`. Off until all three are set |
 | `OIDC_CLIENT_SECRET` | none | The client's secret (set it in the container template) |
 | `OIDC_PROVIDER_2FA` | `false` | `true` only when the provider client always asks for its own second factor; then single sign-on skips Build-Hub's code |

@@ -21,6 +21,13 @@ from buildhub.api.main import app  # noqa: E402
 from buildhub.util.ssrf import UnsafeURL, check_public_url  # noqa: E402
 from signin_helpers import signed_in  # noqa: E402
 
+# S-TOK-2: the old BUILDHUB_ADMIN_TOKEN works only before its cut-off date. Pin the clock to a day before it, so
+# these checks do not start to fail on that date (tests/test_api_tokens.py tests the cut-off itself).
+import datetime as _dt  # noqa: E402
+from buildhub import tokens as _tokens  # noqa: E402
+
+_tokens.now = lambda: _dt.datetime(2026, 12, 21, tzinfo=_dt.timezone.utc)
+
 FAILS: list[str] = []
 
 

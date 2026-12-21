@@ -654,3 +654,19 @@ class AuthSession(Base):
     # How the session was made: "password" or "sso". Only a password session may link single
     # sign-on (S-OIDC-8). NULL in sessions made before 2.0.1, read as "password".
     method: Mapped[Optional[str]] = mapped_column(String(16), nullable=True, default="password")
+
+
+class ApiToken(Base):
+    """An API token for scripts (S-TOK-1). Only the SHA-256 of the token is stored; the token itself is shown once
+    when it is made. ``scope``: ``read`` (GET, HEAD and OPTIONS) or ``full`` (the routes the old
+    BUILDHUB_ADMIN_TOKEN opened, writes included). Neither reaches /account/*. Revoking deletes the row."""
+
+    __tablename__ = "api_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(64))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    scope: Mapped[str] = mapped_column(String(16), default="read")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_used_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
