@@ -80,7 +80,7 @@ class Settings(BaseSettings):
     # "none" disables the feature entirely; /bom/generate reports it as disabled
     # rather than erroring. ai_api_key is used for the "anthropic" provider only --
     # ollama needs no key, just a reachable base_url.
-    # "openai" = any OpenAI-compatible gateway (OmniRoute: LLM_BASE_URL=http://192.168.1.105:20128/v1,
+    # "openai" = any OpenAI-compatible gateway (OmniRoute: LLM_BASE_URL=http://192.168.1.3:20128/v1,
     # LLM_MODEL=apps-default, LLM_API_KEY=<OmniRoute key>). Also usable as TRANSLATE_PROVIDER=openai.
     llm_base_url: str = ""
     llm_api_key: str = ""
